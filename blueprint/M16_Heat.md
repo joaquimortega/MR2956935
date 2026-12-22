@@ -25,3 +25,6 @@ Take `s₀=1`.
 **M16.1, `integral_gaussian`: wrong name.** I did not find `posDef_iff_eq_conjTranspose_mul_self` in Mathlib. Take `B = CFC.sqrt A`, with `Matrix.PosSemidef.det_sqrt` (`Mathlib/Analysis/Matrix/Order`) for `det B = √det A`.
 
 **M16/M17: measurable structure on `E`.** `HeatTest` and `Weyl` have no `MeasurableSpace E`, but the integrals in charts need it. Say: `attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE`. Say also that `M` empty is trivial (the maximum over the finite cover needs a nonempty index set).
+
+## Added after the implementation
+In `exists_heat_error_le` it is not used that `χ=1` near `0`: the terms with derivatives of `χ` are at most `C(1+|v|/s)Γ_s`, and `1≤s^{-1/2}`.

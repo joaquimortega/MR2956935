@@ -57,6 +57,9 @@ def files_at_ref():
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
 APPROVED: dict[str, str] = {
+    "exists_heat_error_le": "two redundant hypotheses on the cut-off function removed",
+    "trace_lower": "unused hypothesis 0 < R removed",
+    "trace_upper": "unused hypothesis 0 < R removed",
 }
 
 # Statements of the whole target tree, to recognise a declaration moved to another file (for

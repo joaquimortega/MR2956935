@@ -17,7 +17,7 @@ Mistakes, clarifications and simplifications found while formalizing J. Ortega-C
 1. "Eigenvalue less than `L`" in the abstract means `λ_i≤L`, where the eigenvalue of `Δ` is `-λ_i²`.
 2. `0<ε<1` in all the paper, and `ε<C` when (20) is used with `ε/C` (the constant `C` can be increased).
 3. In Lemma 4 one needs `β_ε(1/(1+ρ))>0`, and that `β_ε` is nonincreasing, for `β_ε(λ/(L(1+ρ)))≥β_ε(1/(1+ρ))`, `λ≤L`. If `ε<ρ/(1+ρ)`, `β_ε=1` there and both hold.
-4. The smallest eigenvalue of the modified concentration operator can be `0` (if `L` is one of the frequencies `λ_i`, since `β_ε(1)=0`). This is not used.
+4. The smallest eigenvalue of the modified concentration operator can be `0` (if `L` is one of the frequencies `λ_i`, since `β_ε(1)=0`), and the largest can be `1` (if the set is all of `M`). This is not used.
 5. In the use of the Weyl–Courant lemma (Lemma 4) the index `n_L-1` can be `n_L`. Lemma 3 needs `N_L<k_L` as it is written; for the statement "at most `N_L` eigenvalues are larger than `γ`" no condition is needed.
 6. In the proof of Lemma 4 the interpolants `f_j` must be those of least norm, that is, orthogonal to the functions of `E_L` that vanish on `𝒵(L)`: this is a linear condition, so the combinations `∑c_jf_j` also have least norm.
 7. In Theorem 4 `‖R∘S-Id‖<1` shows that `R∘S` is invertible, so `R` is onto.

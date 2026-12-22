@@ -6,13 +6,15 @@ and `Final` were not edited in it.
 
 ## Mechanical checks on the final tree
 * `scripts/lbuild BeurlingLandau BLChallenge BLSolution`: success; the only warnings are the 13 intended `sorry`s of `BLChallenge`.
-* `#lint in BeurlingLandau` (14 linters): 619 declarations plus 453 generated ones, no error.
-* Axioms of all the 1072 constants of the project modules: `propext`, `Classical.choice`, `Quot.sound` only.
+* `#lint in BeurlingLandau` (14 linters): 619 declarations plus 454 generated ones, no error.
+* Axioms of all the 1073 constants of the project modules: `propext`, `Classical.choice`, `Quot.sound` only.
 * `python3 scripts/check_statements.py scaffold-final .`: only the approved changes listed in the script (redundant hypotheses removed from `trace_lower`,
   `trace_upper`, `exists_heat_error_le`, `IsInterpolating.lemma2`, `isVolume_iff`, and private lemmas replaced by shared ones).
 * `workers/NatBinders.lean` on the comparator list: the only natural numbers are the number of points in `IsFekete` and the number of families in `FiniteUnionSeparated`.
-* No `sorry`, `axiom`, `native_decide`, `set_option` or `nolint` in `BeurlingLandau/`. 36 files, 15091 lines.
+* No `sorry`, `axiom`, `native_decide`, `set_option` or `nolint` in `BeurlingLandau/`. 36 files, 15094 lines.
 * `scripts/make_challenge.py` regenerates `BLChallenge.lean` with no change, and `scripts/CompareModules.lean` finds its 54 constants equal to those of the project.
+* `scripts/KernelProfile.lean`: the 5778 constants of the project and of Tau Ceti on which the theorems depend are checked by the kernel in 72 s with all the bodies visible, none in more than 1.2 s. It was written because comparator ran out of memory (also with 18 GB):
+  the proof term of `chartTest_nonneg` (`Manifold/HeatTest`) made the kernel compare two forms of a function by unfolding. The new proof unfolds the definitions explicitly.
 * Not run: `linter.flexible`.
 
 ## Q1–Q6

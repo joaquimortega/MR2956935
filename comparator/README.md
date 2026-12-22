@@ -18,10 +18,10 @@ lake env lean --run scripts/CompareModules.lean BLChallenge BeurlingLandau.Defs 
 scripts/run_comparator.sh
 ```
 
-The last command runs all the theorems together. With parts, for example
-`COMPARATOR_MEM=18G COMPARATOR_FREE=22 scripts/run_comparator.sh existsUnique_isVolume theorem1_sampling,theorem2`, it makes one run for each
-part and joins the logs. The kernel check of one theorem on manifolds needs more than 12 GB, because all of them use the kernel
-estimates and the local Weyl law.
+The last command runs all the theorems together. With parts, for example `scripts/run_comparator.sh existsUnique_isVolume theorem1_sampling,theorem2`,
+it makes one run for each part and joins the logs.
+
+If the kernel check runs out of memory, `scripts/KernelProfile.lean` finds the expensive proof: comparator sees the bodies of all the definitions, and a build does not.
 
 The third command is a quick comparison of the constants. `lake comparator` needs `bubblewrap`; the wrapper `scripts/bwrap-pkgs` is only
 needed when `.lake/packages` is a symlink to a directory outside the project.

@@ -1,0 +1,25 @@
+Resolving dependencies
+Building BLChallenge
+⚠ [18399/18401] Replayed BLChallenge
+warning: BLChallenge.lean:212:8: declaration uses `sorry`
+warning: BLChallenge.lean:221:8: declaration uses `sorry`
+warning: BLChallenge.lean:226:8: declaration uses `sorry`
+warning: BLChallenge.lean:232:8: declaration uses `sorry`
+warning: BLChallenge.lean:241:8: declaration uses `sorry`
+warning: BLChallenge.lean:249:8: declaration uses `sorry`
+warning: BLChallenge.lean:257:8: declaration uses `sorry`
+warning: BLChallenge.lean:267:8: declaration uses `sorry`
+warning: BLChallenge.lean:274:8: declaration uses `sorry`
+warning: BLChallenge.lean:282:8: declaration uses `sorry`
+warning: BLChallenge.lean:290:8: declaration uses `sorry`
+warning: BLChallenge.lean:299:8: declaration uses `sorry`
+warning: BLChallenge.lean:307:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, BL.Final.existsUnique_isVolume, BL.Final.theorem1_sampling, BL.Final.theorem1_interpolation, BL.Final.theorem2, BL.Final.theorem3, BL.Final.theorem4, BL.Final.theorem5, BL.Final.theorem6, BL.Final.theorem7, BL.Final.theorem9, BL.Final.theorem10, BL.Final.proposition1, BL.Final.proposition2, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from BLChallenge
+Building BLSolution
+✔ [22550/22552] Built BLSolution (3.3s)
+Build completed successfully (22552 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, BL.Final.existsUnique_isVolume, BL.Final.theorem1_sampling, BL.Final.theorem1_interpolation, BL.Final.theorem2, BL.Final.theorem3, BL.Final.theorem4, BL.Final.theorem5, BL.Final.theorem6, BL.Final.theorem7, BL.Final.theorem9, BL.Final.theorem10, BL.Final.proposition1, BL.Final.proposition2, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from BLSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!

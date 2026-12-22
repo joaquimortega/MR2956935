@@ -7,6 +7,7 @@ module
 
 public import BeurlingLandau.Basics
 public import BeurlingLandau.Concentration
+public import BeurlingLandau.Coordinates
 public import BeurlingLandau.Defs
 public import BeurlingLandau.Density
 public import BeurlingLandau.Equidistribution
@@ -14,11 +15,13 @@ public import BeurlingLandau.Estimates
 public import BeurlingLandau.Examples.Sphere
 public import BeurlingLandau.Examples.Torus
 public import BeurlingLandau.Fekete
+public import BeurlingLandau.Final
 public import BeurlingLandau.Interpolation
 public import BeurlingLandau.Karamata
 public import BeurlingLandau.Kernel
 public import BeurlingLandau.LinAlg
 public import BeurlingLandau.Manifold.Admissible
+public import BeurlingLandau.Manifold.Bridge
 public import BeurlingLandau.Manifold.Chart
 public import BeurlingLandau.Manifold.Gaussian
 public import BeurlingLandau.Manifold.HeatTest

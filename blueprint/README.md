@@ -28,5 +28,6 @@ The formalization has two layers.
 | M18 | `Manifold/Propagation` | finite propagation speed | M15 |
 | M19 | `Manifold/Volume`, `Localized`, `Main` | volumes; the theorems on manifolds | all |
 | M20 | `Manifold/Admissible`, `Examples/*` | Section 5.3 | M15 |
+| M21 | `Coordinates`, `Manifold/Bridge`, `Final` | the definitions of p. 2102 in coordinates; the final statements | M15, M19 |
 
 Conventions: functions are real valued (`Remarks` has the equivalence with complex values); `L ≥ 1` is a real parameter; `L^{m}` with `m` the dimension; "for `L` large" is `∀ᶠ L in atTop`, uniformly in the centre `ξ` of the ball.

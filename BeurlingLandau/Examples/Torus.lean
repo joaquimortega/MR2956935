@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import BeurlingLandau.Manifold.Admissible
-public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Haar
+public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Basic
 
 /-!
 # The flat torus is admissible

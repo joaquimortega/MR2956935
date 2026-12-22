@@ -52,24 +52,24 @@ theorem IsAdmissible.prod (hM : IsAdmissible (bandlimited I M)) (hN : IsAdmissib
   sorry
 
 omit [T2Space M] [CompactSpace M] [I.Boundaryless] in
-/-- A smooth function is in `E_L` if its composition with a map `π` onto `M` that commutes with the
+/-- A smooth function is in `E_L` if its composition with a map `p` onto `M` that commutes with the
 Laplacians is in the space
 `E_L` of `N`. -/
-theorem mem_bandlimited_of_comp {π : N → M} (hπ : ContMDiff J I ∞ π) (hsurj : Function.Surjective π)
+theorem mem_bandlimited_of_comp {p : N → M} (hp : ContMDiff J I ∞ p) (hsurj : Function.Surjective p)
     (hΔ : ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f →
-      ∀ x, laplaceBeltrami J (f ∘ π) x = laplaceBeltrami I f (π x)) {L : ℝ}
+      ∀ x, laplaceBeltrami J (f ∘ p) x = laplaceBeltrami I f (p x)) {L : ℝ}
     {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f)
-      (h : f ∘ π ∈ bandlimited J N L) : f ∈ bandlimited I M L := by
+      (h : f ∘ p ∈ bandlimited J N L) : f ∈ bandlimited I M L := by
   sorry
 
 omit [T2Space M] [CompactSpace M] [I.Boundaryless] in
 /-- Quotients of admissible manifolds. It applies to coverings by local isometries (real projective
 spaces, the Klein bottle) and
 to Riemannian submersions with minimal fibres (the other projective spaces). -/
-theorem IsAdmissible.of_surjective {π : N →
-    M} (hπ : ContMDiff J I ∞ π) (hsurj : Function.Surjective π)
+theorem IsAdmissible.of_surjective {p : N → M}
+    (hp : ContMDiff J I ∞ p) (hsurj : Function.Surjective p)
     (hΔ : ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f →
-      ∀ x, laplaceBeltrami J (f ∘ π) x = laplaceBeltrami I f (π x))
+      ∀ x, laplaceBeltrami J (f ∘ p) x = laplaceBeltrami I f (p x))
     (hN : IsAdmissible (bandlimited J N)) : IsAdmissible (bandlimited I M) := by
   sorry
 

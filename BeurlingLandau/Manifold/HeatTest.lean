@@ -146,8 +146,11 @@ omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ Tangen
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- `chartTest` is nonnegative. -/
 private lemma chartTest_nonneg (hχ : IsChartCutoff r χ) {s : ℝ} (hs : 0 < s) (x : M) :
-    0 ≤ chartTest I p y χ s x :=
-  Set.indicator_nonneg (fun _ _ ↦ mul_nonneg (hχ.nonneg _) (gaussian_nonneg _ hs _)) x
+    0 ≤ chartTest I p y χ s x := by
+  by_cases hx : x ∈ (extChartAt I p).source
+  · simp only [chartTest, chartLift, Set.indicator_of_mem hx]
+    exact mul_nonneg (hχ.nonneg _) (gaussian_nonneg _ hs _)
+  · simp only [chartTest, chartLift, Set.indicator_of_notMem hx, le_refl]
 
 omit [I.Boundaryless] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in

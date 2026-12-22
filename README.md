@@ -51,6 +51,14 @@ Not proved: the product property of the complex and quaternionic projective spac
 | `NOTEBOOK.md` | errors, gaps, clarifications and simplifications found in the paper |
 | `fixed/` | the corrected paper (the TeX and the red-marked version are kept locally) |
 
+## Checks
+
+COMPARATOR-SECTION
+
+- `lake build` gives no warning in `BeurlingLandau/` (Mathlib standard linter set) and `#lint` finds nothing. See [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
+- The axioms of all the constants of the project are `propext`, `Classical.choice` and `Quot.sound`.
+- The formalization has 36 files and about 15100 lines.
+
 ## Building
 
 Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893`, AnalysisToolkit `v0.2.0` (a private library of the same author; Mathlib and Tau Ceti come through it).

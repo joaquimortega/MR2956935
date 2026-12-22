@@ -11,13 +11,12 @@ public import Mathlib
 # Definitions of the paper
 
 Triangular families of points, uniform separation, Marcinkiewicz–Zygmund and interpolating families,
-Beurling–Landau densities, Fekete points and the product property, for a family `E : ℝ → Submodule
-ℝ (M → ℝ)`
-of spaces of functions on a metric measure space `(M, μ)`. In the paper `M` is a compact Riemannian
-manifold,
-`μ` its volume and `E L` the span of the eigenfunctions of the Laplacian with eigenvalue `-λ²`, `0
-≤ λ ≤ L`;
-see `BL.bandlimited` in `BeurlingLandau.Manifold.Setup`.
+Beurling–Landau densities, Fekete points and the product property, for a family
+`E : ℝ → Submodule ℝ (M → ℝ)` of spaces of functions on a metric measure space `(M, μ)`. In the
+paper `M` is a compact Riemannian manifold, `μ` its volume and `E L` the span of the eigenfunctions
+of the Laplacian with eigenvalue `-λ²`, `0 ≤ λ ≤ L`: see `BL.eigenspaces` in
+`BeurlingLandau.Coordinates`, which is used in the final statements, and `BL.bandlimited` in
+`BeurlingLandau.Manifold.Setup`.
 
 Numbers of definitions are those of the paper (J. Funct. Anal. 263 (2012), 2102–2140).
 -/
@@ -39,9 +38,8 @@ structure TriangularFamily (M : Type*) where
 
 variable {M : Type*}
 
-/-- `Z'` is a subfamily of `Z`: each generation of `Z'` consists of points of the same generation
-of `Z`,
-with different indices. -/
+/-- `Z'` is a subfamily of `Z`: each generation of `Z'` consists of points of the same generation of
+`Z`, with different indices. -/
 def TriangularFamily.IsSubfamily (Z' Z : TriangularFamily M) : Prop :=
   ∀ L : ℝ, 1 ≤ L → ∃ e : Fin (Z'.card L) ↪ Fin (Z.card L), ∀ j, Z'.pt L j = Z.pt L (e j)
 
@@ -54,8 +52,7 @@ def TriangularFamily.UniformlySeparated [Dist M] (Z : TriangularFamily M) : Prop
   ∃ s : ℝ, 0 < s ∧ Z.IsSeparated s
 
 /-- `Z` is a finite union of uniformly separated families: the indices can be coloured with `N`
-colours
-such that the points of each colour are separated, with the same constants for all `L`. -/
+colours such that the points of each colour are separated, with the same constants for all `L`. -/
 def TriangularFamily.FiniteUnionSeparated [Dist M] (Z : TriangularFamily M) : Prop :=
   ∃ (N : ℕ) (s : ℝ), 0 < s ∧ ∀ L : ℝ, 1 ≤ L → ∃ col : Fin (Z.card L) → Fin N,
     ∀ j k, j ≠ k → col j = col k → s / L ≤ dist (Z.pt L j) (Z.pt L k)
@@ -68,8 +65,8 @@ section Spaces
 
 variable [MeasurableSpace M] (μ : Measure M) (E : ℝ → Submodule ℝ (M → ℝ))
 
-/-- The upper inequality (5) of Theorem 3: `(1/k_L) ∑ |f(z_{L,j})|² ≤ C ∫ |f|²` for `f ∈ E_L`, `L ≥
-1`. -/
+/-- The upper inequality (5) of Theorem 3: `(1/k_L) ∑ |f(z_{L,j})|² ≤ C ∫ |f|²` for `f ∈ E_L`,
+`L ≥ 1`. -/
 def PlancherelPolya (Z : TriangularFamily M) : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ E L,
     (1 / (finrank ℝ (E L) : ℝ)) * ∑ j, f (Z.pt L j) ^ 2 ≤ C * ∫ x, f x ^ 2 ∂μ
@@ -112,19 +109,19 @@ section Fekete
 variable (E : ℝ → Submodule ℝ (M → ℝ))
 
 /-- **Definition 8.** The points `z₁, …, z_n` are Fekete points of the space `V`, with `n = dim V`:
-for a basis
-`b` of `V` they maximize `|det (b_i(x_j))|`. (The property does not depend on the basis.) -/
+for a basis `b` of `V` they maximize `|det (b_i(x_j))|`. (The property does not depend on the
+basis.) -/
 def IsFekete (V : Submodule ℝ (M → ℝ)) {n : ℕ} (z : Fin n → M) : Prop :=
   ∃ b : Basis (Fin n) ℝ V, ∀ x : Fin n → M,
-    |(Matrix.of fun i j ↦ (b i : M → ℝ) (x j)).det| ≤ |(Matrix.of fun i j ↦ (b i : M →
-      ℝ) (z j)).det|
+    |(Matrix.of fun i j ↦ (b i : M → ℝ) (x j)).det| ≤
+      |(Matrix.of fun i j ↦ (b i : M → ℝ) (z j)).det|
 
 /-- An array of Fekete points: `𝒵(L)` is a set of Fekete points of `E_L` for each `L ≥ 1`. -/
 def IsFeketeFamily (Z : TriangularFamily M) : Prop :=
   ∀ L : ℝ, 1 ≤ L → IsFekete (E L) (Z.pt L)
 
-/-- **Definition 7.** The product property (20): `E_L · E_{εL} ⊆ E_{L(1 + Cε)}` for `0 < ε < 1`, `L
-≥ 1`. -/
+/-- **Definition 7.** The product property (20): `E_L · E_{εL} ⊆ E_{L(1 + Cε)}` for `0 < ε < 1`,
+`L ≥ 1`. -/
 def IsAdmissible : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε < 1 → ∀ L : ℝ, 1 ≤ L →
     ∀ f ∈ E L, ∀ g ∈ E (ε * L), f * g ∈ E (L * (1 + C * ε))

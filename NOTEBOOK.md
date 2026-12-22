@@ -28,6 +28,9 @@ Mistakes, clarifications and simplifications found while formalizing J. Ortega-C
 12. For all the results the local Weyl law with the error `o(L^m)`, uniform in the point, is enough. The assumption `m_L→∞` is not needed.
 13. The torus: `m,n∈ℤ`; the triangle inequality gives the constant `C=1`.
 14. Section 5.3 mentions the Cayley plane, but its product property is not discussed.
+15. *Statements of the formalization.* The dimension is `m≥1` instead of `m≥2`. The functions are real valued; `Remarks.lean` has the equivalence with complex values. Repeated points are allowed, and are counted with multiplicity in the sums and in the densities. In Theorem 7, `ε̃=2ε`. In Proposition 2, `R₀` depends only on `M`.
+16. *Real `L`.* The results for real `L` contain those for integer `L`: extend a Marcinkiewicz–Zygmund family by `𝒵(⌈L⌉)`, an interpolating family by `𝒵(⌊L⌋)` and a Fekete family by any Fekete points. Theorems 9 and 10 with the integer part, for `L` large, follow from the real versions at the degrees `[(1+ε)L]/(1+ε/2)≥L` and `[(1-ε)L]/(1-ε)≤L`.
+17. *The distance.* It is the Riemannian distance. On the sphere the chordal distance is equivalent to it, but the densities and the constants of the paper are written with the Riemannian one. `Examples/Fekete.lean` has Theorem 2 for manifolds without a given distance.
 
 ## C. Simplifications and changes in the proofs
 1. *Two layers.* The arguments of the paper use only four facts on the manifold: the volume of small balls, the local Weyl law, Lemma 1 and its Lipschitz version (which gives Bernstein's inequality (4)). They are stated for a "localized spectral system", and proved for compact manifolds in a second layer. The paper quotes these facts.

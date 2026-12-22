@@ -12,6 +12,7 @@ public import BeurlingLandau.Defs
 public import BeurlingLandau.Density
 public import BeurlingLandau.Equidistribution
 public import BeurlingLandau.Estimates
+public import BeurlingLandau.Examples.Fekete
 public import BeurlingLandau.Examples.Sphere
 public import BeurlingLandau.Examples.Torus
 public import BeurlingLandau.Fekete

@@ -24,6 +24,7 @@ All the theorems, propositions and lemmas of the paper, with complete proofs: no
 | Lemmas 2–7, Proposition 3 | `BL.IsInterpolating.lemma2`, `BL.SpectralSystem.IsLocalized.lemma3`, …, `.lemma7`, `.proposition3` | `Interpolation.lean`, `Technical.lean`, `Concentration.lean` |
 | Lemma 1, local Weyl law | `BL.SpectralSystem.IsLaplace.isLocalized` | `Manifold/Localized.lean` |
 | Remarks 2, 3 | `BL.SpectralSystem.IsLocalized.remark2`, `.remark3` | `Remarks.lean` |
+| Theorem 2 on spheres and flat tori | `BL.tendsto_average_isFeketeFamily_sphere`, `BL.tendsto_average_isFeketeFamily_flatTorus` | `Examples/Fekete.lean` |
 | Section 5.3: spheres, real projective spaces, flat tori, products | `BL.isAdmissible_sphere`, `BL.isAdmissible_realProjectiveSpace`, `BL.isAdmissible_flatTorus`, `BL.IsAdmissible.prod` | `Examples/`, `Manifold/Admissible.lean` |
 
 The lemmas, Proposition 3 and the remarks are stated for spectral systems with localized kernels, and `isLocalized` shows that a compact manifold gives such a system.

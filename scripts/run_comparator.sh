@@ -4,10 +4,13 @@
 #   scripts/run_comparator.sh                 all the theorems in one run (log: comparator/last_run.log)
 #   scripts/run_comparator.sh PART…           one run for each PART, a list of theorems separated by
 #                                             commas (without the prefix BL.Final.); the logs are joined
+# The exported files (about 1 GB) go to .lake/comparator-tmp, on disk: /tmp is often in memory. They are
+# deleted at the end, also when the run is killed.
 # COMPARATOR_MEM is the memory cap (default 12G), COMPARATOR_FREE the GB that must be available.
 set -uo pipefail
 PROJECT="${PROJECT:-$(basename "$(git rev-parse --path-format=absolute --git-common-dir | xargs dirname)")}"
 dir="$(cd "$(dirname "$0")" && pwd)"; log=comparator/last_run.log
+tmp="$PWD/.lake/comparator-tmp/$$"; mkdir -p "$tmp"; trap 'rm -rf "$tmp"' EXIT; trap 'exit 130' INT TERM HUP
 run() {  # run CONFIG
   ( exec 8>/tmp/papers-lean-comparator.lock 9>"/tmp/$PROJECT-lean-build.lock"
     while :; do  # the locks are released while there is not enough memory
@@ -16,10 +19,10 @@ run() {  # run CONFIG
       flock -u 9; flock -u 8; sleep 30
     done
     systemd-run --user --scope -q -p MemoryMax="${COMPARATOR_MEM:-12G}" -p MemorySwapMax=0 nice -n 19 \
-      env LEAN_NUM_THREADS=2 COMPARATOR_BWRAP="$dir/bwrap-pkgs" lake comparator --config "$1" ) 2>&1
+      env TMPDIR="$tmp" LEAN_NUM_THREADS=2 COMPARATOR_BWRAP="$dir/bwrap-pkgs" lake comparator --config "$1" ) 2>&1
 }
 if [ $# -eq 0 ]; then run comparator/config.json > "$log"; code=$?; tail -2 "$log"; echo "exit $code"; exit $code; fi
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; all=0; : > "$log"
+all=0; : > "$log"
 for part in "$@"; do
   python3 - "$part" "$tmp/config.json" <<'P'
 import json, sys

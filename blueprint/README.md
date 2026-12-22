@@ -23,7 +23,7 @@ The formalization has two layers.
 | M13 | `Summation`, `Karamata`, `Multiplier` | one-variable analysis | System |
 | M14 | `Kernel` | Lemma 1 from finite propagation speed | M02, M13 |
 | M15 | `Manifold/Setup`, `Manifold/Chart` | eigenfunctions, charts, Bochner | M14 |
-| M16 | `Manifold/Gaussian`, `Manifold/HeatTest` | approximate heat kernels | M15 |
+| M16 | `Manifold/Gaussian`, `Manifold/HeatModel`, `Manifold/HeatTest` | approximate heat kernels | M15 |
 | M17 | `Manifold/MeanValue`, `Manifold/Weyl` | bounds on `E_L`, heat diagonal, Weyl law | M16, M13 |
 | M18 | `Manifold/Propagation` | finite propagation speed | M15 |
 | M19 | `Manifold/Volume`, `Localized`, `Main` | volumes; the theorems on manifolds | all |

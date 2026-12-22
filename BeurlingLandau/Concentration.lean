@@ -20,8 +20,7 @@ the traces, the estimates (8)–(11), Lemma 5 and Proposition 3.
 * Lemma 5 is deduced from one inequality (`lemma5_core`): the double integral is bounded by the
   largest value of `L^m μ(Σ_k)` over the annuli `Σ_k` of width `1 / L` inside the ball. The two
   versions of the lemma only differ in the bound for the annuli.
-* The hypothesis `0 < R` of `trace_lower` and `trace_upper` is not used (for `R ≤ 0` the ball is
-  empty and both inequalities are trivial).
+* `trace_lower` and `trace_upper` are true for all real `R` (for `R ≤ 0` the ball is empty).
 * NOTEBOOK: the eigenvalues of the modified concentration operator satisfy `0 ≤ λ ≤ 1`; the strict
   inequalities `0 < λ < 1` stated in the paper can both fail.
 -/
@@ -685,9 +684,8 @@ theorem exists_normalization_bounds (h : S.IsLocalized m) :
       _ = C₁ * C₂ * R ^ m := by ring
 
 /-- (9): the trace of `T` is at least `((1 - ε)^m - η) k_L vol(A) / vol(M)` for `L` large. -/
-theorem trace_lower (h : S.IsLocalized m) {ε : ℝ} (h1 : ε < 1) {β : ℝ →
-    ℝ} (hβ : IsCutoff ε β) {R : ℝ}
-    (hR : 0 < R) {η : ℝ} (hη : 0 < η) :
+theorem trace_lower (h : S.IsLocalized m) {ε : ℝ} (h1 : ε < 1) {β : ℝ → ℝ}
+    (hβ : IsCutoff ε β) {R : ℝ} {η : ℝ} (hη : 0 < η) :
     ∀ᶠ L : ℝ in atTop, ∀ ξ : M,
       ((1 - ε) ^ m - η) * (finrank ℝ (S.E L) * μ.real (Metric.ball ξ (R / L)) / μ.real Set.univ) ≤
         (S.concMatrix β L (Metric.ball ξ (R / L))).trace := by
@@ -728,9 +726,8 @@ theorem trace_lower (h : S.IsLocalized m) {ε : ℝ} (h1 : ε < 1) {β : ℝ →
 
 /-- (10) and (11): the trace of `T_{L(1+ρ), A_L}` is at most `((1 + ρ)^m + η) k_L vol(A_L) /
 vol(M)` for `L` large. -/
-theorem trace_upper (h : S.IsLocalized m) {ε : ℝ} {β : ℝ →
-    ℝ} (hβ : IsCutoff ε β) {ρ : ℝ} (hρ : 0 ≤ ρ) {R : ℝ}
-    (hR : 0 < R) {η : ℝ} (hη : 0 < η) :
+theorem trace_upper (h : S.IsLocalized m) {ε : ℝ} {β : ℝ → ℝ}
+    (hβ : IsCutoff ε β) {ρ : ℝ} (hρ : 0 ≤ ρ) {R : ℝ} {η : ℝ} (hη : 0 < η) :
     ∀ᶠ L : ℝ in atTop, ∀ ξ : M,
       (S.concMatrix β (L * (1 + ρ)) (Metric.ball ξ (R / L))).trace ≤
         ((1 + ρ) ^ m + η) * (finrank ℝ (S.E L) * μ.real (Metric.ball ξ

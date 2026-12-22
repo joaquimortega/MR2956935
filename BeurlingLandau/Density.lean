@@ -77,7 +77,7 @@ theorem exists_count_lower (h : S.IsLocalized m) (hm : 1 ≤
   filter_upwards [eventually_ge_atTop 1, eventually_ge_atTop (4 * K / (η * c))] with R hR1 hRK
   have hR0 : 0 < R := one_pos.trans_le hR1
   filter_upwards [eventually_ge_atTop 1, hnorm R hR0, hpr R hR1, hann R hR1,
-    h.trace_lower hε1 hβ hR0 (η := η / 4) (by positivity)] with L hL1 hn hp ha htr ξ
+    h.trace_lower hε1 hβ (η := η / 4) (by positivity)] with L hL1 hn hp ha htr ξ
   set A := Metric.ball ξ (R / L) with hA
   set Λ := (finrank ℝ (S.E L) : ℝ) * μ.real A / μ.real Set.univ
   set δ := 1 - (1 - ε) ^ m with hδdef
@@ -173,7 +173,7 @@ theorem exists_count_upper (h : S.IsLocalized m) (hm : 1 ≤ m) {Z : TriangularF
   have hR0 : 0 < R := one_pos.trans_le hR1
   have hRt1 : 1 ≤ R - t := by linarith
   filter_upwards [eventually_ge_atTop 1, hnorm R hR0, hpr R hR1, hann (R - t) hRt1,
-    h.trace_upper hβ hρ0.le hR0 (η := η / 4) (by positivity)] with L hL1 hn hp ha htr ξ
+    h.trace_upper hβ hρ0.le (η := η / 4) (by positivity)] with L hL1 hn hp ha htr ξ
   set A := Metric.ball ξ (R / L) with hA
   set Λ := (finrank ℝ (S.E L) : ℝ) * μ.real A / μ.real Set.univ
   set δ := 1 - (1 - ε) ^ m with hδdef

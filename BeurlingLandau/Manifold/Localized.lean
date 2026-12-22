@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import BeurlingLandau.Manifold.MeanValue
 public import BeurlingLandau.Manifold.Weyl
 public import BeurlingLandau.Manifold.Propagation
 public import BeurlingLandau.Manifold.Volume
@@ -36,6 +37,13 @@ variable [Nonempty M]
 theorem SpectralSystem.IsLaplace.isLocalized {S : SpectralSystem M (riemannianVolume I M)}
     (h : S.IsLaplace I)
     (hm : 1 ≤ finrank ℝ E) : S.IsLocalized (finrank ℝ E) := by
-  sorry
+  obtain ⟨c, hc, hprop⟩ := h.exists_hasPropagation
+  refine ⟨exists_volume_ball I M, ?_, h.diag_pos,
+    fun H hH N ↦ kernel_decay_of_propagation hc h.complete hprop h.hasSupBound hH N,
+    fun H hH N ↦ kernel_lipschitz_of_propagation hc h.complete hprop h.hasSupBound
+      h.hasLipschitzBound hH N⟩
+  refine ⟨(4 * Real.pi) ^ (-(finrank ℝ E : ℝ) / 2) /
+    Real.Gamma ((finrank ℝ E : ℝ) / 2 + 1), ?_, fun η hη ↦ h.weyl hm hη⟩
+  exact div_pos (Real.rpow_pos_of_pos (by positivity) _) (Real.Gamma_pos_of_pos (by positivity))
 
 end BL

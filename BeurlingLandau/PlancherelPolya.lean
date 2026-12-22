@@ -155,6 +155,7 @@ private theorem continuous_decay {L : ℝ} (hL : 0 ≤ L) (N : ℕ) (z : M) :
   have : 0 ≤ L * dist z w := mul_nonneg hL dist_nonneg
   positivity
 
+omit [Nonempty M] in
 /-- The integral of the decay function is bounded. -/
 private theorem exists_int_decay (h : S.IsLocalized m) {N : ℕ} (hN : m < N) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ z : M,
@@ -263,12 +264,13 @@ omit [CompactSpace M] [Nonempty M] [BorelSpace M] [IsFiniteMeasure μ] in
 private theorem continuous_K (L : ℝ) (z : M) : Continuous (S.K L z) :=
   continuous_finsetSum _ fun i _ ↦ continuous_const.mul (S.continuous_φ i)
 
-omit [Nonempty M] in
+omit [CompactSpace M] [Nonempty M] [BorelSpace M] [IsFiniteMeasure μ] in
 /-- The kernels are continuous in the second variable. -/
 private theorem continuous_kernel_right (H : ℝ → ℝ) (L : ℝ) (z : M) :
     Continuous (S.kernel H L z) :=
   S.continuous_of_mem_E (S.kernel_mem_E H L z)
 
+omit [Nonempty M] in
 /-- Pointwise bound: `|f(x)| ≤ C L^{m/2} ‖f‖₂` for `f ∈ E_L`. -/
 theorem exists_sq_le (h : S.IsLocalized m) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L, ∀ x, f x ^ 2 ≤ C * L ^ m * ∫ y, f y ^ 2 ∂μ := by
@@ -283,6 +285,7 @@ theorem exists_sq_le (h : S.IsLocalized m) :
         rw [S.integral_K_sq]
         exact mul_le_mul_of_nonneg_right (hK L hL x).2 hI
 
+omit [Nonempty M] in
 /-- **Bernstein's inequality** (4) in Lipschitz form: `|f(x) - f(y)| ≤ C L d(x, y) ‖f‖_∞` for `f ∈
 E_L`. -/
 theorem exists_bernstein (h : S.IsLocalized m) :
@@ -398,6 +401,7 @@ theorem exists_bernstein_L2 (h : S.IsLocalized m) :
     exact mul_le_mul_of_nonneg_left (hk L hL).1 hA0.le
   gcongr
 
+omit [Nonempty M] in
 /-- `|f(z)|² ≤ C ∫ L^m (1 + L d(z, w))^{-N} |f(w)|² dμ(w)` for `f ∈ E_L` and `N > m`. -/
 theorem exists_sq_le_integral_decay (h : S.IsLocalized m) {N : ℕ} (hN : m < N) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L, ∀ z : M,
@@ -430,6 +434,7 @@ theorem exists_sq_le_integral_decay (h : S.IsLocalized m) {N : ℕ} (hN : m < N)
         exact h2.trans (mul_le_mul_of_nonneg_right (hg L hL z).1 h3)
     _ = C ^ 2 * Cg * ∫ w, g w * f w ^ 2 ∂μ := by ring
 
+omit [Nonempty M] in
 /-- The oscillation of `f ∈ E_L` between two points at distance at most `δ/L`. -/
 private theorem exists_sq_osc_le (h : S.IsLocalized m) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L, ∀ δ : ℝ, δ ≤ 1 → ∀ x y : M,
@@ -535,6 +540,7 @@ theorem exists_sum_osc_le (h : S.IsLocalized m) {s : ℝ} (hs : 0 < s) :
   refine (mul_le_mul_of_nonneg_left (hsum L hL n x hsep f hf) (by positivity)).trans_eq ?_
   ring
 
+omit [Nonempty M] in
 /-- The integral version, with a constant that depends only on `S`: if `p` moves the points less
 than `δ/L`, then
 `∫ |f - f ∘ p|² ≤ C δ² ‖f‖₂²`. -/

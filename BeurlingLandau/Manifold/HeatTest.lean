@@ -1025,7 +1025,7 @@ private lemma exists_heatAt_chart (p : M) : ∃ r : ℝ, 0 < r ∧ ∃ C : ℝ, 
     (b := b) hKc hKU (isCompact_closedBall _ _) (convex_closedBall _ _)
     (fun y hy ↦ posDef_chartG (hUt hy))
     (fun i j ↦ ⟨_, isOpen_extChartAt_target p, hUt, contDiffOn_chartG i j⟩) (hbc.mono hUt)
-    hχ.contDiff hχ.compactSupport hr hχ.eq_one
+    hχ.contDiff hχ.compactSupport
   obtain ⟨R, m, L, hR0, hm0, hL0, hρR, hm, hρL⟩ := exists_chartRho_bounds hr hUt
   obtain ⟨A1, hA10, hmom⟩ := integral_norm_mul_le (E := E) hc0 hC0
   have hJ1 := gaussMass_nonneg (E := E) cE

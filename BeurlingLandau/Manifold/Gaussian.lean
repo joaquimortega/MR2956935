@@ -14,6 +14,11 @@ Computations in a finite-dimensional space `E` with a basis `e`. The function
 `(4πs)^{-n/2} exp (-⟨G(y)(x - y), x - y⟩ / 4s)` is an approximate solution of the heat equation of
 an operator
 `∑ (G⁻¹)_{ij} ∂_i ∂_j + ∑ b_j ∂_j`.
+
+## Implementation notes
+
+`exists_heat_error_le` does not assume that the cut-off function is `1` near the origin: the terms
+with derivatives of `χ` are bounded by the Gaussian alone, since `1 ≤ s^{-1/2}` for `s ≤ 1`.
 -/
 
 @[expose] public section
@@ -534,22 +539,195 @@ private lemma exists_cutoff_bounds {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) 
   · have := Finset.single_le_sum (f := X2) (fun k _ ↦ hX20 k) (Finset.mem_univ (i, j))
     linarith [hX2 (i, j) v]
 
-omit [NormedSpace ℝ E] in
-private lemma eventuallyEq_one_of_norm_lt {χ : E → ℝ} {r : ℝ} (hχ1 : ∀ v, ‖v‖ ≤ r → χ v = 1)
-    {v : E} (hv : ‖v‖ < r) : χ =ᶠ[𝓝 v] fun _ ↦ 1 := by
-  filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds hv] with u hu
-  exact hχ1 u (le_of_lt hu)
+/-- The first derivatives of the product of the cut-off function and the Gaussian function. -/
+private lemma fderiv_cutoff_mul_gaussian [FiniteDimensional ℝ E]
+    {A : Matrix (Fin n) (Fin n) ℝ} (hAs : ∀ i j, A i j = A j i) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    (s : ℝ) (x y : E) (j : Fin n) :
+    fderiv ℝ (fun u ↦ χ (u - y) * gaussian e A s (u - y)) x (e j) =
+      χ (x - y) * (-((A *ᵥ e.equivFun (x - y)) j / (2 * s)) * gaussian e A s (x - y)) +
+        gaussian e A s (x - y) * fderiv ℝ χ (x - y) (e j) := by
+  rw [fderiv_comp_sub (f := fun u ↦ χ u * gaussian e A s u),
+    fderiv_fun_mul ((hχ.differentiable (by simp)) _)
+      (((contDiff_gaussian A s).differentiable (by simp)) _)]
+  simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, fderiv_gaussian hAs]
 
-private lemma fderiv_fderiv_eq_zero_of_norm_lt {χ : E → ℝ} {r : ℝ}
-    (hχ1 : ∀ v, ‖v‖ ≤ r → χ v = 1) {v : E} (hv : ‖v‖ < r) (a c : E) :
-    fderiv ℝ (fun w ↦ fderiv ℝ χ w a) v c = 0 := by
-  have h : (fun w ↦ fderiv ℝ χ w a) =ᶠ[𝓝 v] fun _ ↦ 0 := by
-    filter_upwards [(eventuallyEq_one_of_norm_lt hχ1 hv).eventuallyEq_nhds] with u hu
-    rw [hu.fderiv_eq, fderiv_fun_const, Pi.zero_apply, _root_.zero_apply]
-  rw [h.fderiv_eq, fderiv_fun_const, Pi.zero_apply, _root_.zero_apply]
+/-- The second derivatives of the product of the cut-off function and the Gaussian function. -/
+private lemma fderiv_fderiv_cutoff_mul_gaussian [FiniteDimensional ℝ E]
+    {A : Matrix (Fin n) (Fin n) ℝ} (hAs : ∀ i j, A i j = A j i) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    (s : ℝ) (x y : E) (i j : Fin n) {Γ : ℝ} {P D1 : Fin n → ℝ}
+    (hΓ : gaussian e A s (x - y) = Γ) (hP : ∀ k, (A *ᵥ e.equivFun (x - y)) k / (2 * s) = P k)
+    (hD1 : ∀ k, fderiv ℝ χ (x - y) (e k) = D1 k) :
+    fderiv ℝ (fun z ↦ fderiv ℝ (fun u ↦ χ (u - y) * gaussian e A s (u - y)) z (e j)) x (e i) =
+      χ (x - y) * ((P i * P j - A i j / (2 * s)) * Γ) + (-P j * Γ) * D1 i +
+        (Γ * fderiv ℝ (fun w ↦ fderiv ℝ χ w (e j)) (x - y) (e i) + D1 j * (-P i * Γ)) := by
+  have h : (fun z ↦ fderiv ℝ (fun u ↦ χ (u - y) * gaussian e A s (u - y)) z (e j)) =
+      fun z ↦ (fun w ↦ fderiv ℝ (fun u ↦ χ u * gaussian e A s u) w (e j)) (z - y) := by
+    funext z
+    rw [fderiv_comp_sub (f := fun u ↦ χ u * gaussian e A s u)]
+  rw [h, fderiv_comp_sub (f := fun w ↦ fderiv ℝ (fun u ↦ χ u * gaussian e A s u) w (e j)),
+    fderiv_fderiv_mul hχ (contDiff_gaussian A s), fderiv_fderiv_gaussian hAs,
+    fderiv_gaussian hAs, fderiv_gaussian hAs]
+  simp only [hΓ, hP, hD1]
 
-set_option maxHeartbeats 400000 in
--- the elaboration of the second derivatives is slow
+/-- The error of the cut-off Gaussian function, with the principal terms cancelled. -/
+private lemma heat_diff_eq [FiniteDimensional ℝ E] {A : Matrix (Fin n) (Fin n) ℝ}
+    (hAs : ∀ i j, A i j = A j i) (hdet : IsUnit A.det) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    (s : ℝ) (x y : E) (a : Fin n → Fin n → ℝ) (b : Fin n → ℝ) {Γ : ℝ} {P D1 : Fin n → ℝ}
+    (hΓ : gaussian e A s (x - y) = Γ) (hP : ∀ k, (A *ᵥ e.equivFun (x - y)) k / (2 * s) = P k)
+    (hD1 : ∀ k, fderiv ℝ χ (x - y) (e k) = D1 k) :
+    χ (x - y) * gaussianDeriv e A s (x - y) -
+      (∑ i, ∑ j, a i j * fderiv ℝ (fun z ↦ fderiv ℝ
+          (fun u ↦ χ (u - y) * gaussian e A s (u - y)) z (e j)) x (e i) +
+        ∑ j, b j * fderiv ℝ (fun u ↦ χ (u - y) * gaussian e A s (u - y)) x (e j)) =
+      -(∑ i, ∑ j, ((a i j - A⁻¹ i j) * (χ (x - y) * ((P i * P j - A i j / (2 * s)) * Γ)) +
+          a i j * ((-P j * Γ) * D1 i +
+            (Γ * fderiv ℝ (fun w ↦ fderiv ℝ χ w (e j)) (x - y) (e i) + D1 j * (-P i * Γ))))) -
+        ∑ j, b j * (χ (x - y) * (-P j * Γ) + Γ * D1 j) := by
+  have hfirst : ∀ j, fderiv ℝ (fun u ↦ χ (u - y) * gaussian e A s (u - y)) x (e j) =
+      χ (x - y) * (-P j * Γ) + Γ * D1 j := fun j ↦ by
+    rw [fderiv_cutoff_mul_gaussian hAs hχ, hP, hΓ, hD1]
+  have hid : χ (x - y) * gaussianDeriv e A s (x - y) =
+      ∑ i, ∑ j, A⁻¹ i j * (χ (x - y) * ((P i * P j - A i j / (2 * s)) * Γ)) := by
+    have h := sum_inv_mul_eq (e := e) hAs hdet s (x - y)
+    unfold gaussianDeriv
+    rw [← h, hΓ]
+    simp only [hP, Finset.sum_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  have h : ∑ i, ∑ j, a i j * fderiv ℝ (fun z ↦ fderiv ℝ
+        (fun u ↦ χ (u - y) * gaussian e A s (u - y)) z (e j)) x (e i) =
+      ∑ i, ∑ j, A⁻¹ i j * (χ (x - y) * ((P i * P j - A i j / (2 * s)) * Γ)) +
+      ∑ i, ∑ j, ((a i j - A⁻¹ i j) * (χ (x - y) * ((P i * P j - A i j / (2 * s)) * Γ)) +
+        a i j * ((-P j * Γ) * D1 i +
+          (Γ * fderiv ℝ (fun w ↦ fderiv ℝ χ w (e j)) (x - y) (e i) + D1 j * (-P i * Γ)))) := by
+    simp only [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [fderiv_fderiv_cutoff_mul_gaussian hAs hχ s x y i j hΓ hP hD1]
+    ring
+  simp only [hfirst]
+  rw [hid, h]
+  ring
+
+/-- The bounds for the derivatives of the Gaussian function, with `q = s^{-1/2}` and
+`w = 1 + |v| / √s`. -/
+private lemma abs_gaussian_coeff_le [FiniteDimensional ℝ E] {A : Matrix (Fin n) (Fin n) ℝ}
+    {M s w q : ℝ} (hM1 : 1 ≤ M) (hN : ∑ k, ‖LinearMap.toContinuousLinearMap (e.coord k)‖ ≤ M)
+    (hA : ∀ i j, |A i j| ≤ M) (hs : 0 < s) {v : E} (hw : 1 ≤ w) (hq : 0 ≤ q) (hq2 : q ^ 2 = s⁻¹)
+    (hvs : ‖v‖ / s ≤ w * q) :
+    (∀ j, |(A *ᵥ e.equivFun v) j / (2 * s)| ≤ M ^ 2 * (w * q)) ∧
+      ∀ i j, |(A *ᵥ e.equivFun v) i / (2 * s) * ((A *ᵥ e.equivFun v) j / (2 * s)) -
+        A i j / (2 * s)| ≤ 2 * M ^ 4 * (w * q) ^ 2 := by
+  have hM0 : 0 ≤ M := zero_le_one.trans hM1
+  have : 0 ≤ w := zero_le_one.trans hw
+  have hP : ∀ j, |(A *ᵥ e.equivFun v) j / (2 * s)| ≤ M ^ 2 * (w * q) := by
+    intro j
+    have h1 : |(A *ᵥ e.equivFun v) j| ≤ M * (M * ‖v‖) :=
+      (abs_mulVec_repr_le (e := e) hM0 (hA j) v).trans
+        (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hN (norm_nonneg _)) hM0)
+    exact (abs_div_two_mul_le hs h1).trans (mul_le_mul_of_nonneg_left hvs (sq_nonneg _))
+  refine ⟨hP, fun i j ↦ ?_⟩
+  have h1 : |(A *ᵥ e.equivFun v) i / (2 * s) * ((A *ᵥ e.equivFun v) j / (2 * s))| ≤
+      M ^ 4 * (w * q) ^ 2 := by
+    rw [abs_mul]
+    refine (mul_le_mul (hP i) (hP j) (abs_nonneg _) (by positivity)).trans_eq ?_
+    ring
+  have h2 : |A i j / (2 * s)| ≤ M ^ 4 * (w * q) ^ 2 := by
+    have h3 : |A i j| ≤ M ^ 4 := (hA i j).trans (le_self_pow₀ hM1 four_ne_zero)
+    have h4 : (2 * s)⁻¹ ≤ (w * q) ^ 2 := by
+      rw [mul_pow, hq2, mul_inv]
+      refine mul_le_mul_of_nonneg_right ?_ (inv_nonneg.2 hs.le)
+      have h5 : (1 : ℝ) ≤ w ^ 2 := one_le_pow₀ hw
+      linarith
+    rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * s), div_eq_mul_inv]
+    exact mul_le_mul h3 h4 (by positivity) (by positivity)
+  refine (abs_sub _ _).trans ?_
+  linarith
+
+/-- The error of the cut-off Gaussian function at one point, in terms of bounds for all the
+coefficients. -/
+private lemma abs_heat_diff_le [FiniteDimensional ℝ E] {A : Matrix (Fin n) (Fin n) ℝ}
+    (hAs : ∀ i j, A i j = A j i) (hdet : IsUnit A.det) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    {M s : ℝ} (hs : 0 < s) (hs1 : s ≤ 1) (x y : E) {a : Fin n → Fin n → ℝ} {b : Fin n → ℝ}
+    (hM1 : 1 ≤ M) (hN : ∑ k, ‖LinearMap.toContinuousLinearMap (e.coord k)‖ ≤ M)
+    (hA : ∀ i j, |A i j| ≤ M) (ha : ∀ i j, |a i j| ≤ M)
+    (haa : ∀ i j, |a i j - A⁻¹ i j| ≤ M * ‖x - y‖) (hb : ∀ j, |b j| ≤ M)
+    (hχ0 : |χ (x - y)| ≤ M) (hχ1 : ∀ j, |fderiv ℝ χ (x - y) (e j)| ≤ M)
+    (hχ2 : ∀ i j, |fderiv ℝ (fun w ↦ fderiv ℝ χ w (e j)) (x - y) (e i)| ≤ M) :
+    |χ (x - y) * gaussianDeriv e A s (x - y) -
+      (∑ i, ∑ j, a i j * fderiv ℝ (fun z ↦ fderiv ℝ
+          (fun u ↦ χ (u - y) * gaussian e A s (u - y)) z (e j)) x (e i) +
+        ∑ j, b j * fderiv ℝ (fun u ↦ χ (u - y) * gaussian e A s (u - y)) x (e j))| ≤
+      (5 * (n : ℝ) ^ 2 + 2 * n + 1) * M ^ 6 *
+        ((1 + ‖x - y‖ / √s) ^ 3 * (√s)⁻¹ * gaussian e A s (x - y)) := by
+  have hM0 : 0 ≤ M := zero_le_one.trans hM1
+  set τ : ℝ := ‖x - y‖ / √s with hτ
+  set q : ℝ := (√s)⁻¹ with hq
+  set w : ℝ := 1 + τ with hw
+  have hsq : 0 < √s := Real.sqrt_pos.2 hs
+  have hτ0 : 0 ≤ τ := by positivity
+  have hw1 : 1 ≤ w := hw ▸ le_add_of_nonneg_right hτ0
+  have : 0 ≤ w := zero_le_one.trans hw1
+  have hq1 : 1 ≤ q := (one_le_inv₀ hsq).2 (Real.sqrt_le_one.2 hs1)
+  have hq0 : 0 ≤ q := zero_le_one.trans hq1
+  have hss : √s ^ 2 = s := Real.sq_sqrt hs.le
+  have hq2 : q ^ 2 = s⁻¹ := by rw [hq, inv_pow, hss]
+  have hvτ : ‖x - y‖ = τ * √s := by rw [hτ, div_mul_cancel₀ _ hsq.ne']
+  have hvs : ‖x - y‖ / s ≤ w * q := by
+    have h : ‖x - y‖ / s = τ * q := by
+      rw [hq, hτ, div_mul_eq_mul_div, ← div_eq_mul_inv, div_div, ← sq, hss]
+    rw [h]
+    exact mul_le_mul_of_nonneg_right (by linarith) hq0
+  have hΓ0 : 0 ≤ gaussian e A s (x - y) := gaussian_nonneg A hs _
+  obtain ⟨hP, hH⟩ := abs_gaussian_coeff_le (e := e) hM1 hN hA hs hw1 hq0 hq2 hvs
+  rw [heat_diff_eq hAs hdet hχ s x y a b rfl (fun _ ↦ rfl) (fun _ ↦ rfl)]
+  have hdG : ∀ j, |-((A *ᵥ e.equivFun (x - y)) j / (2 * s)) * gaussian e A s (x - y)| ≤
+      M ^ 2 * (w * q) * gaussian e A s (x - y) := fun j ↦ by
+    rw [abs_mul, abs_neg, abs_of_nonneg hΓ0]
+    exact mul_le_mul_of_nonneg_right (hP j) hΓ0
+  have hddG : ∀ i j, |((A *ᵥ e.equivFun (x - y)) i / (2 * s) *
+      ((A *ᵥ e.equivFun (x - y)) j / (2 * s)) - A i j / (2 * s)) * gaussian e A s (x - y)| ≤
+      2 * M ^ 4 * (w * q) ^ 2 * gaussian e A s (x - y) := fun i j ↦ by
+    rw [abs_mul, abs_of_nonneg hΓ0]
+    exact mul_le_mul_of_nonneg_right (hH i j) hΓ0
+  have hδ : ∀ i j, |a i j - A⁻¹ i j| ≤ M * (w / q) := by
+    intro i j
+    refine (haa i j).trans (mul_le_mul_of_nonneg_left ?_ hM0)
+    rw [hvτ, hq, div_inv_eq_mul]
+    exact mul_le_mul_of_nonneg_right (by linarith) hsq.le
+  have hD2 : ∀ i j, |fderiv ℝ (fun w ↦ fderiv ℝ χ w (e j)) (x - y) (e i)| ≤ M * (w * q) :=
+    fun i j ↦ (hχ2 i j).trans
+      (le_mul_of_one_le_right hM0 (one_le_mul_of_one_le_of_one_le hw1 hq1))
+  exact abs_error_le hM1 hw1 hq1 hΓ0 hχ0 hδ ha hb hdG hddG hχ1 hD2
+
+/-- The polynomial factor in the error is absorbed by half of the Gaussian decay. -/
+private lemma weighted_gaussian_le {c0 C0 K0 s r Γ : ℝ} (n : ℕ) (hc0 : 0 < c0) (hC0 : 0 ≤ C0)
+    (hK0 : 0 ≤ K0) (hs : 0 < s) (hr : 0 ≤ r)
+    (hΓ : Γ ≤ C0 * s ^ (-(n : ℝ) / 2) * Real.exp (-c0 * r ^ 2 / s)) :
+    K0 * ((1 + r / √s) ^ 3 * (√s)⁻¹ * Γ) ≤
+      K0 * C0 * (4 / min 1 (c0 / 4) ^ 2) * s ^ (-(1 : ℝ) / 2) * s ^ (-(n : ℝ) / 2) *
+        Real.exp (-(c0 / 2) * r ^ 2 / s) := by
+  set τ : ℝ := r / √s with hτ
+  have hτ0 : 0 ≤ τ := by positivity
+  have hss : √s ^ 2 = s := Real.sq_sqrt hs.le
+  have hrpow : s ^ (-(1 : ℝ) / 2) = (√s)⁻¹ := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_neg hs.le, neg_div]
+  have hτ2 : ∀ a : ℝ, -a * r ^ 2 / s = -a * τ ^ 2 := fun a ↦ by
+    rw [hτ, div_pow, hss, mul_div_assoc]
+  rw [hτ2] at hΓ
+  rw [hrpow, hτ2]
+  have hexp := pow_three_mul_exp_le hc0 hτ0
+  have hm0 : 0 < min 1 (c0 / 4) := lt_min one_pos (by positivity)
+  set m : ℝ := min 1 (c0 / 4)
+  set q : ℝ := (√s)⁻¹
+  have : 0 ≤ q := by positivity
+  calc K0 * ((1 + τ) ^ 3 * q * Γ)
+      ≤ K0 * ((1 + τ) ^ 3 * q * (C0 * s ^ (-(n : ℝ) / 2) * Real.exp (-c0 * τ ^ 2))) :=
+         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hΓ (by positivity)) hK0
+    _ = K0 * C0 * q * s ^ (-(n : ℝ) / 2) * ((1 + τ) ^ 3 * Real.exp (-c0 * τ ^ 2)) := by ring
+    _ ≤ K0 * C0 * q * s ^ (-(n : ℝ) / 2) *
+          (4 / m ^ 2 * Real.exp (-(c0 / 2) * τ ^ 2)) :=
+        mul_le_mul_of_nonneg_left hexp (by positivity)
+    _ = K0 * C0 * (4 / m ^ 2) * q * s ^ (-(n : ℝ) / 2) * Real.exp (-(c0 / 2) * τ ^ 2) := by ring
+
 /-- The main estimate: `(∂_s - 𝓛) (χ(x - y) Γ_s(x - y))` is at most `C s^{-1/2} s^{-n/2} exp (-c |x
 - y|² / s)`. -/
 theorem exists_heat_error_le [FiniteDimensional ℝ E] {K U : Set E} (hK : IsCompact K)
@@ -557,8 +735,7 @@ theorem exists_heat_error_le [FiniteDimensional ℝ E] {K U : Set E} (hK : IsCom
     (hconv : Convex ℝ U) {G : E → Matrix (Fin n) (Fin n) ℝ} (hpos : ∀ y ∈ U, (G y).PosDef)
     (hG : ∀ i j, ∃ V, IsOpen V ∧ U ⊆ V ∧ ContDiffOn ℝ 1 (fun y ↦ G y i j) V) {b : E → Fin n →
       ℝ} (hb : ContinuousOn b U)
-    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) {r : ℝ} (hr : 0 < r)
-      (hχ1 : ∀ v, ‖v‖ ≤ r → χ v = 1) :
+    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ y ∈ K, ∀ s : ℝ, 0 < s → s ≤ 1 → ∀ x ∈ U,
       |χ (x - y) * gaussianDeriv e (G y) s (x - y) -
         (∑ i, ∑ j, (G x)⁻¹ i j *
@@ -585,177 +762,26 @@ theorem exists_heat_error_le [FiniteDimensional ℝ E] {K U : Set E} (hK : IsCom
   obtain ⟨c0, C0, hc0, hC0, hΓ⟩ := exists_gaussian_le (e := e) hK hGKcont fun y hy ↦ hpos y (hKU hy)
   set N : ℝ := ∑ k, ‖LinearMap.toContinuousLinearMap (e.coord k)‖ with hN
   have hN0 : 0 ≤ N := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  set M : ℝ := 1 + La + Ma + Mb + MA + N + X + X / r with hM
-  have hXr : 0 ≤ X / r := by positivity
+  set M : ℝ := 1 + La + Ma + Mb + MA + N + X
   have hM1 : 1 ≤ M := by linarith
-  have hM0 : 0 ≤ M := by linarith
   set K0 : ℝ := (5 * (n : ℝ) ^ 2 + 2 * n + 1) * M ^ 6 with hK0
   have hK00 : 0 < K0 := by positivity
-  clear_value K0
-  set m : ℝ := min 1 (c0 / 4) with hm
-  have hm0 : 0 < m := lt_min one_pos (by positivity)
-  refine ⟨c0 / 2, K0 * C0 * (4 / m ^ 2), by positivity, by positivity,
+  have : 0 < min 1 (c0 / 4) := lt_min one_pos (by positivity)
+  refine ⟨c0 / 2, K0 * C0 * (4 / min 1 (c0 / 4) ^ 2), by positivity, by positivity,
     fun y hy s hs hs1 x hx ↦ ?_⟩
   have hyU := hKU hy
-  set A := G y with hA
-  have hAs : ∀ i j, A i j = A j i := hsym y hyU
-  set v := x - y with hv
-  set τ : ℝ := ‖v‖ / √s with hτ
-  set q : ℝ := (√s)⁻¹ with hq
-  set w : ℝ := 1 + τ with hw
-  have hsq : 0 < √s := Real.sqrt_pos.2 hs
-  have hτ0 : 0 ≤ τ := by positivity
-  have hw1 : 1 ≤ w := hw ▸ le_add_of_nonneg_right hτ0
-  have hw0 : 0 ≤ w := zero_le_one.trans hw1
-  have hq1 : 1 ≤ q := (one_le_inv₀ hsq).2 (Real.sqrt_le_one.2 hs1)
-  have hq0 : 0 ≤ q := zero_le_one.trans hq1
-  have hss : √s ^ 2 = s := Real.sq_sqrt hs.le
-  have hq2 : q ^ 2 = s⁻¹ := by rw [hq, inv_pow, hss]
-  have hvτ : ‖v‖ = τ * √s := by rw [hτ, div_mul_cancel₀ _ hsq.ne']
-  have hvs : ‖v‖ / s = τ * q := by
-    rw [hq, hτ, div_mul_eq_mul_div, ← div_eq_mul_inv, div_div, ← sq, hss]
-  have hsinv : √s ≤ q := (Real.sqrt_le_one.2 hs1).trans hq1
-  set Γ : ℝ := gaussian e A s v with hΓdef
-  have hΓ0 : 0 ≤ Γ := gaussian_nonneg A hs v
-  set P : Fin n → ℝ := fun j ↦ (A *ᵥ e.equivFun v) j / (2 * s) with hP
-  set D1 : Fin n → ℝ := fun j ↦ fderiv ℝ χ v (e j) with hD1
-  set D2 : Fin n → Fin n → ℝ := fun i j ↦ fderiv ℝ (fun w ↦ fderiv ℝ χ w (e j)) v (e i) with hD2
-  -- the derivatives of the product
-  have hfirst : ∀ j, fderiv ℝ (fun u ↦ χ (u - y) * gaussian e A s (u - y)) x (e j) =
-      χ v * (-P j * Γ) + Γ * D1 j := by
-    intro j
-    rw [fderiv_comp_sub (f := fun u ↦ χ u * gaussian e A s u), ← hv,
-      fderiv_fun_mul ((hχ.differentiable (by simp)) v)
-        (((contDiff_gaussian A s).differentiable (by simp)) v)]
-    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul,
-      fderiv_gaussian hAs, hP, hD1, hΓdef]
-  have hsecond : ∀ i j, fderiv ℝ (fun z ↦ fderiv ℝ
-      (fun u ↦ χ (u - y) * gaussian e A s (u - y)) z (e j)) x (e i) =
-      χ v * ((P i * P j - A i j / (2 * s)) * Γ) + (-P j * Γ) * D1 i +
-        (Γ * D2 i j + D1 j * (-P i * Γ)) := by
-    intro i j
-    have h : (fun z ↦ fderiv ℝ (fun u ↦ χ (u - y) * gaussian e A s (u - y)) z (e j)) =
-        fun z ↦ (fun w ↦ fderiv ℝ (fun u ↦ χ u * gaussian e A s u) w (e j)) (z - y) := by
-      funext z
-      rw [fderiv_comp_sub (f := fun u ↦ χ u * gaussian e A s u)]
-    rw [h, fderiv_comp_sub (f := fun w ↦ fderiv ℝ (fun u ↦ χ u * gaussian e A s u) w (e j)),
-      ← hv, fderiv_fderiv_mul hχ (contDiff_gaussian A s), fderiv_fderiv_gaussian hAs,
-      fderiv_gaussian hAs, fderiv_gaussian hAs]
-  clear_value τ q w Γ P M N
-  -- bounds
-  have hP_le : ∀ j, |P j| ≤ M ^ 2 * (w * q) := by
-    intro j
-    have h1 : |(A *ᵥ e.equivFun v) j| ≤ M * (M * ‖v‖) := by
-      refine (abs_mulVec_repr_le (e := e) hM0
-        (fun k ↦ (hMA (j, k) y hy).trans (by linarith)) v).trans ?_
-      rw [← hN]
-      exact mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)) hM0
-    rw [hP]
-    refine (abs_div_two_mul_le hs h1).trans (mul_le_mul_of_nonneg_left ?_ (sq_nonneg _))
-    rw [hvs]
-    exact mul_le_mul_of_nonneg_right (by linarith) hq0
-  -- the derivatives of `χ` vanish for `‖v‖ < r`
-  have hD_le : ∀ t : ℝ, |t| ≤ X → (‖v‖ < r → t = 0) → |t| ≤ M * (w * q) := by
-    intro t ht h0
-    rcases lt_or_ge ‖v‖ r with h | h
-    · rw [h0 h, abs_zero]
-      positivity
-    have h1 : 1 ≤ ‖v‖ / r := (one_le_div hr).2 h
-    have h2 : ‖v‖ ≤ w * q := by
-      rw [hvτ]
-      exact mul_le_mul (by linarith) hsinv hsq.le hw0
-    calc |t| ≤ X * (‖v‖ / r) := ht.trans (le_mul_of_one_le_right hX0' h1)
-      _ = X / r * ‖v‖ := by ring
-      _ ≤ M * (w * q) := mul_le_mul (by linarith) h2 (norm_nonneg _) hM0
-  have hD1_le : ∀ j, |D1 j| ≤ M := fun j ↦ by
-    rw [hD1]
-    exact (hX1 v j).trans (by linarith)
-  have hD2_le : ∀ i j, |D2 i j| ≤ M * (w * q) := by
-    intro i j
-    refine hD_le _ (hX2 v i j) fun h ↦ ?_
-    · exact fderiv_fderiv_eq_zero_of_norm_lt hχ1 h _ _
-  have hχv : |χ v| ≤ M := (hX0 v).trans (by linarith)
-  have hdG : ∀ j, |-P j * Γ| ≤ M ^ 2 * (w * q) * Γ := fun j ↦ by
-    rw [abs_mul, abs_neg, abs_of_nonneg hΓ0]
-    exact mul_le_mul_of_nonneg_right (hP_le j) hΓ0
-  have hddG : ∀ i j, |(P i * P j - A i j / (2 * s)) * Γ| ≤ 2 * M ^ 4 * (w * q) ^ 2 * Γ := by
-    intro i j
-    rw [abs_mul, abs_of_nonneg hΓ0]
-    refine mul_le_mul_of_nonneg_right ?_ hΓ0
-    have h1 : |P i * P j| ≤ M ^ 4 * (w * q) ^ 2 := by
-      rw [abs_mul]
-      refine (mul_le_mul (hP_le i) (hP_le j) (abs_nonneg _) (by positivity)).trans_eq ?_
-      ring
-    have h2 : |A i j / (2 * s)| ≤ M ^ 4 * (w * q) ^ 2 := by
-      have h3 : |A i j| ≤ M ^ 4 :=
-        ((hMA (i, j) y hy).trans (by linarith)).trans (le_self_pow₀ hM1 four_ne_zero)
-      have h4 : (2 * s)⁻¹ ≤ (w * q) ^ 2 := by
-        rw [mul_pow, hq2, mul_inv]
-        refine mul_le_mul_of_nonneg_right ?_ (inv_nonneg.2 hs.le)
-        have h5 : (1 : ℝ) ≤ w ^ 2 := one_le_pow₀ hw1
-        linarith
-      rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * s), div_eq_mul_inv]
-      exact mul_le_mul h3 h4 (by positivity) (by positivity)
-    refine (abs_sub _ _).trans ?_
-    linarith
-  have ha : ∀ i j, |(G x)⁻¹ i j| ≤ M := fun i j ↦ (hMa i j x hx).trans (by linarith)
-  have haa : ∀ i j, |(G x)⁻¹ i j - A⁻¹ i j| ≤ M * (w / q) := by
-    intro i j
-    refine (hLa i j x hx y hyU).trans (mul_le_mul (by linarith) ?_ (norm_nonneg _) hM0)
-    rw [← hv, hvτ, hq, div_inv_eq_mul]
-    exact mul_le_mul_of_nonneg_right (by linarith) hsq.le
-  -- the algebraic identity
-  have hid : χ v * gaussianDeriv e A s v =
-      ∑ i, ∑ j, A⁻¹ i j * (χ v * ((P i * P j - A i j / (2 * s)) * Γ)) := by
-    have h := sum_inv_mul_eq (e := e) hAs (isUnit_iff_ne_zero.2 (hpos y hyU).det_pos.ne') s v
-    unfold gaussianDeriv
-    rw [← h, ← hΓdef]
-    simp only [hP, Finset.sum_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  have hdiff : χ v * gaussianDeriv e A s v -
-      (∑ i, ∑ j, (G x)⁻¹ i j * fderiv ℝ (fun z ↦ fderiv ℝ
-          (fun u ↦ χ (u - y) * gaussian e A s (u - y)) z (e j)) x (e i) +
-        ∑ j, b x j * fderiv ℝ (fun u ↦ χ (u - y) * gaussian e A s (u - y)) x (e j)) =
-      -(∑ i, ∑ j, (((G x)⁻¹ i j - A⁻¹ i j) * (χ v * ((P i * P j - A i j / (2 * s)) * Γ)) +
-          (G x)⁻¹ i j * ((-P j * Γ) * D1 i + (Γ * D2 i j + D1 j * (-P i * Γ))))) -
-        ∑ j, b x j * (χ v * (-P j * Γ) + Γ * D1 j) := by
-    have h : ∑ i, ∑ j, (G x)⁻¹ i j * fderiv ℝ (fun z ↦ fderiv ℝ
-          (fun u ↦ χ (u - y) * gaussian e A s (u - y)) z (e j)) x (e i) =
-        ∑ i, ∑ j, A⁻¹ i j * (χ v * ((P i * P j - A i j / (2 * s)) * Γ)) +
-        ∑ i, ∑ j, (((G x)⁻¹ i j - A⁻¹ i j) * (χ v * ((P i * P j - A i j / (2 * s)) * Γ)) +
-          (G x)⁻¹ i j * ((-P j * Γ) * D1 i + (Γ * D2 i j + D1 j * (-P i * Γ)))) := by
-      simp only [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [hsecond]
-      ring
-    simp only [hfirst]
-    rw [hid, h]
-    ring
-  rw [hdiff]
-  have hsum := abs_error_le (M := M) (w := w) (q := q) (Γ := Γ) (χ := χ v)
-    (N := fun j ↦ -P j * Γ) (D1 := D1) (b := b x) (δ := fun i j ↦ (G x)⁻¹ i j - A⁻¹ i j)
-    (a := fun i j ↦ (G x)⁻¹ i j) (H := fun i j ↦ (P i * P j - A i j / (2 * s)) * Γ) (D2 := D2)
-    hM1 hw1 hq1 hΓ0 hχv haa ha (fun j ↦ (hMb j x hx).trans (by linarith)) hdG hddG hD1_le hD2_le
-  rw [← hK0] at hsum
-  refine hsum.trans ?_
-  have hrpow : s ^ (-(1 : ℝ) / 2) = q := by
-    rw [hq, Real.sqrt_eq_rpow, ← Real.rpow_neg hs.le, neg_div]
-  have hτ2 : ∀ a : ℝ, -a * ‖v‖ ^ 2 / s = -a * τ ^ 2 := fun a ↦ by
-    rw [hτ, div_pow, hss, mul_div_assoc]
-  have hΓle : Γ ≤ C0 * s ^ (-(n : ℝ) / 2) * Real.exp (-c0 * τ ^ 2) := by
-    rw [← hτ2, hΓdef]
-    exact hΓ y hy s hs v
-  have hexp := pow_three_mul_exp_le hc0 hτ0
-  rw [← hw, ← hm] at hexp
-  rw [hrpow, hτ2]
-  calc K0 * (w ^ 3 * q * Γ)
-      ≤ K0 * (w ^ 3 * q * (C0 * s ^ (-(n : ℝ) / 2) * Real.exp (-c0 * τ ^ 2))) :=
-         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hΓle (by positivity)) hK00.le
-    _ = K0 * C0 * q * s ^ (-(n : ℝ) / 2) * (w ^ 3 * Real.exp (-c0 * τ ^ 2)) := by ring
-    _ ≤ K0 * C0 * q * s ^ (-(n : ℝ) / 2) *
-          (4 / m ^ 2 * Real.exp (-(c0 / 2) * τ ^ 2)) :=
-        mul_le_mul_of_nonneg_left hexp (by positivity)
-    _ = K0 * C0 * (4 / m ^ 2) * q * s ^ (-(n : ℝ) / 2) * Real.exp (-(c0 / 2) * τ ^ 2) := by ring
+  refine (abs_heat_diff_le (M := M) (hsym y hyU)
+    (isUnit_iff_ne_zero.2 (hpos y hyU).det_pos.ne') hχ hs hs1 x y hM1
+    (by rw [← hN]; linarith)
+    (fun i j ↦ (hMA (i, j) y hy).trans (by linarith))
+    (fun i j ↦ (hMa i j x hx).trans (by linarith))
+    (fun i j ↦ (hLa i j x hx y hyU).trans
+      (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)))
+    (fun j ↦ (hMb j x hx).trans (by linarith))
+    ((hX0 _).trans (by linarith))
+    (fun j ↦ (hX1 _ j).trans (by linarith))
+    (fun i j ↦ (hX2 _ i j).trans (by linarith))).trans ?_
+  rw [← hK0]
+  exact weighted_gaussian_le n hc0 hC0.le hK00.le hs (norm_nonneg _) (hΓ y hy s hs _)
 
 end BL

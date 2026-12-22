@@ -1,0 +1,10 @@
+# M19 — `Manifold/Volume.lean`, `Localized.lean`, `Main.lean`
+Depends on: M15–M18, M03–M12.
+
+1. `exists_volume_ball`. `c₀`= the volume of the unit ball of `EuclideanSpace ℝ (Fin m)`. Lower bound, uniform on compact sets: `IsCompact.exists_pos_exists_isOpen_superset_riemannianVolume_eball_lower_bound` (`VolumeDensity/SmallBalls`). Upper bound: the statement for a fixed centre is there; the version for `y` near `p` is proved as the lower one: for `C>1` there is `R>0` such that `exp_p` is `C`-bi-Lipschitz on `B(0,R)⊂T_pM` and its Jacobian is `≤C`
+(`exists_isNormalDomain_ball_lipschitzOnWith_riemannianExp` and `eventually_riemannianJacobian_riemannianExp_bounds`). For `y=exp_p(w)`, `|w|<R/2`, `r` small, `B(y,r) ⊂ exp_p(B(w,Cr))` (`eball_subset_image_eball_of_norm_le_mul_norm_mfderiv` or the bounds of `LocalBallComparison`), so `vol B(y,r) ≤ C·c₀(Cr)^m`. Then a finite cover.
+2. `exists_volume_annulus_le`. `D=diam M`; for `r ≥ D` the annulus is empty; so `r≤D`; if `t≥1` or `t ≥ (r+t)/2` use `vol B(z,r+t) ≤ C min(1,(r+t)^m)`. The points `x` with `r≤d(z,x)<r+t` are `exp_z(v)` with `|v|=d(z,x)` (Hopf–Rinow, `Geodesic/HopfRinow`), so the annulus is contained in the image under `exp_z` of the Euclidean annulus `{r≤|v|<r+t}`, `|v|≤D`.
+The Jacobian of `exp_z` on `{|v|≤D+1}` is bounded uniformly in `z` (compactness of the disc bundle and smoothness of `exp` on `TM`), and the volume of an image is at most the integral of the Jacobian (`VolumeDensity/ChangeOfVariables`). The Euclidean annulus has volume `c₀((r+t)^m-r^m) ≤ c₀mt(r+t)^{m-1}`.
+This result is only used to have Lemma 5 for all `L≥1`, `R>0`; the main theorems do not depend on it.
+3. `isLocalized`: `volume_ball` (1), `weyl` (M17), `diag_pos` (M15), `kernel_decay`, `kernel_lipschitz` (M14 with `hasSupBound`, `hasLipschitzBound`, `exists_hasPropagation`, `complete`). `riemannianVolume` is positive on open sets and finite (instances in `VolumeDensity/Positivity`, `Total`).
+4. `Main.lean`: take `S` from `exists_isLaplace`; `S.E = bandlimited I M` (`funext E_eq`); rewrite and apply the abstract theorem.

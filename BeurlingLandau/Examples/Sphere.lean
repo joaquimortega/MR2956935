@@ -28,6 +28,11 @@ namespace BL
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {n : ℕ} [Fact (finrank ℝ V =
   n + 1)]
 
+/-- The unit sphere of `ℝⁿ⁺¹`, `n ≥ 1`, is admissible. -/
+theorem isAdmissible_sphere_euclidean (hn : 1 ≤ n) :
+    IsAdmissible (bandlimited (𝓡 n) (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) := by
+  sorry
+
 /-- The sphere `𝕊ⁿ`, `n ≥ 1`, is admissible. -/
 theorem isAdmissible_sphere (hn : 1 ≤
     n) : IsAdmissible (bandlimited (𝓡 n) (Metric.sphere (0 : V) 1)) := by

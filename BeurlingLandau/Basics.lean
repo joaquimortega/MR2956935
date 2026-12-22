@@ -35,6 +35,9 @@ structure IsCutoff (ε : ℝ) (β : ℝ → ℝ) : Prop extends IsMultiplier β 
 theorem exists_isCutoff {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) : ∃ β, IsCutoff ε β := by
   sorry
 
+theorem IsCutoff.pos {ε : ℝ} {β : ℝ → ℝ} (h : IsCutoff ε β) : 0 < ε := by
+  sorry
+
 theorem IsCutoff.sq {ε : ℝ} {β : ℝ → ℝ} (h : IsCutoff ε β) : IsCutoff ε (fun x ↦ β x ^ 2) := by
   sorry
 

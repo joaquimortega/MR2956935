@@ -18,3 +18,13 @@ Smoothness and joint continuity of `w`: finite sums; `|∇u|² = ∑_{ij}α_iα_
 For `t≥T/2`: `|J'| ≤ sup|u(t)|·C(T-t)^{-1/2} ≤ Ct^{-m/4}(T-t)^{-1/2}`, as `|u(t,x)|² ≤ ∑e^{-2tλ_i²}φ_i(x)²`. For `t≤T/2`: `|J'| ≤ ‖u(t)‖₂·C(T-t)^{-1/2-m/4}`. So `|J'(t)| ≤ CT^{-m/4}(T-t)^{-1/2}` and `|J(T^-)-J(0)| ≤ CT^{1/2-m/4}` (monotone functions, as above).
 Choose `c` proportional to `e^{-Tλ_i²}φ_i(y)-⟨φ_i,g⟩`: `(∑_F(e^{-Tλ_i²}φ_i(y)-⟨φ_i,g(y,T)⟩)²)^{1/2} ≤ CT^{1/2-m/4}`, for all `F`. By the triangle inequality in `ℓ²` and completeness (`∑⟨φ_i,g⟩²=∫g²`): `|(∑e^{-2Tλ_i²}φ_i(y)²)^{1/2}-(∫g²)^{1/2}| ≤ CT^{1/2-m/4}`. Multiply by `(8πT)^{m/4}`: `(8πT)^{m/2}∑e^{-2Tλ_i²}φ_i(y)²→1` uniformly. `t=2T`: `heat_diagonal`.
 **Weyl.** `karamata_uniform` with `a y i=φ_i(y)²`, `x_i=λ_i²`, `γ=m/2>0`, `κ=(4π)^{-m/2}`, `X=L²`; `S.K L z z=∑_{λ_i²≤L²}φ_i(z)²`.
+
+## Added after the review (follow this where it differs from the text above)
+**M16/M17: measurable structure on `E`.** `HeatTest` and `Weyl` have no `MeasurableSpace E`, but the integrals in charts need it. Say: `attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE`. Say also that `M` empty is trivial (the maximum over the finite cover needs a nonempty index set).
+
+**M17, `hasSupBound`, `exists_gradient_le`: phrase the absorption without `sSup`.** In Lean `sSup` of an unbounded set is `0`, so finiteness must come first. Proposed text:
+> Let `𝓑 = {B ≥ 0 : |∇f(x)|² ≤ B∫f² for all f∈E_L, x∈M}`. It is closed, and not empty by the finite-dimensional bound. The mean value inequality gives: `B∈𝓑 ⇒ CL^{m+2}+CL^{-1}B ∈ 𝓑`. For `B₀ = inf 𝓑 ∈ 𝓑`: `B₀ ≤ CL^{m+2}+CL^{-1}B₀`, so `B₀ ≤ 2CL^{m+2}` for `L ≥ 2C`.
+
+The same with `L^m` for `f²`. The bound with `B` is applied to `u(t)∈E_L` for each `t∈[T/2,T]`, and `∫u(t)² ≤ e²`: this is correct. For the gradient write that `exists_mean_value` is applied with `2K`. Take `L₀ ≥ 1`.
+
+**M17, `heat_diagonal`: range of `t`.** `∑e^{-2tλ_i²}φ_i(x)² ≤ Ct^{-m/2}` was proved for an argument `≤ 1`, and here the argument is `2t`. Assume `T ≤ min(s₀,1)/2`; it is enough, since `T → 0`.

@@ -20,6 +20,7 @@ Practical notes.
 * Files use the module system (`module`, `public import`, `@[expose] public noncomputable section`). A lemma that is an unknown identifier is often
   missing a `public import` of the Tau Ceti file that contains it.
 * The linters of `lakefile.toml` must be silent in your files: no unused variables, no `simp` warnings, lines ≤ 100, no `Classical` decidability remarks.
+* You may put `omit [..] in` before a theorem when `linter.unusedSectionVars` asks for it; this is not a change of the statement. `Defs.lean` and `System.lean` and all `variable` lines are frozen too.
 * If you cannot finish something, say exactly which declarations still contain `sorry`. An honest partial result is useful; a hidden gap is not.
 * Only Tau Ceti modules that are already compiled can be imported (the package store is mounted read-only).
 * Keep commands short: build one module, not everything; run independent non-Lean commands in parallel.

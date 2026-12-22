@@ -57,7 +57,6 @@ def files_at_ref():
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
 APPROVED: dict[str, str] = {
-    "arcCard_le_of_separated": "unused argument [Finite ι] removed (quality pass)",
 }
 
 # Statements of the whole target tree, to recognise a declaration moved to another file (for
@@ -88,5 +87,19 @@ for path, old in files_at_ref():
         elif news[name] != st:
             print(f"CHANGED {path}: {name}\n  old: {st}\n  new: {news[name]}")
             bad += 1
+# The bodies of the definitions and the fields of the structures: these two files are frozen.
+for path in ("BeurlingLandau/Defs.lean", "BeurlingLandau/System.lean"):
+    old = subprocess.run(["git", "-C", str(root), "show", f"{ref}:{path}"],
+                         capture_output=True, text=True, check=True).stdout
+    if strip_comments(old).split() != strip_comments((target / path).read_text()).split():
+        print(f"CHANGED {path}")
+        bad += 1
+# `variable` lines are not compared, only listed.
+for path, old in files_at_ref():
+    if (target / path).exists():
+        v = [re.findall(r"^variable.*(?:\n[ ]+.*)*", strip_comments(t), re.M)
+             for t in (old, (target / path).read_text())]
+        if v[0] != v[1]:
+            print(f"note: variable lines differ in {path}")
 print("OK: no statement changed" if bad == 0 else f"{bad} problem(s)")
 sys.exit(1 if bad else 0)

@@ -18,7 +18,8 @@ finitely many below each bound. `BL.SpectralSystem.IsLocalized` collects the fou
 Laplacian that the
 paper takes from the literature: the volume of small balls, the local Weyl law, and the decay and
 the Lipschitz
-estimate of the kernels `∑ H(λ_i / L) φ_i(z) φ_i(w)` (Lemma 1). They are proved for compact
+estimate of the kernels `∑ H(λ_i / L) φ_i(z) φ_i(w)` (Lemma 1); its fifth field `diag_pos` says
+that the constants are in `E_0`. They are proved for compact
 Riemannian manifolds in
 `BeurlingLandau.Manifold`.
 -/

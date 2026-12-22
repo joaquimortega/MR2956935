@@ -10,5 +10,8 @@ For `Λ≥1`: `∑_{λ_i≤Λ}c_i(u_n^z)² ≤ CΛ^m`: by Jensen it is `≤` the
 **Support**: if `v∈L²` vanishes on `B(z,ρ)`, `ρ > c/L+1/n`, then `∫U_n^zv = ∑_iΦ(λ_i/L)c_i(u_n^z)c_i(v) = ∫η(t)∑_icos(tλ_i/L)c_i(u_n^z)c_i(v)dt = 0` (`|t|≤1`; `HasPropagation` with `r=ρ-1/n > c|t|/L`; exchange by absolute convergence: `∑|c_i(u)c_i(v)|<∞`). So `U_n^z=0` a.e. outside `B(z,ρ)` (take `v=U_n^z1_{B(z,ρ)^c}`); change it on a null set.
 5. Let `g` be the function of `exists_fourier` for `H`, `G(x)=∫g(t)cos(tx)dt`. For fixed `L`, the finite sum `S.kernel H L z w = lim_n ∑_{λ_i≤L}H(λ_i/L)c_i(u_n^z)c_i(u_n^w)`; the terms with `λ_i>L` vanish because `H(x)=0` for `x≥1`. So it is the limit of
 `I_n = ∑_iG(λ_i/L)c_i(U_n^z)c_i(U_n^w) = ∫g(t)∑_icos(tλ_i/L)c_i(U_n^z)c_i(U_n^w)dt`. If `c|t|/L < d(z,w)-2ρ` the inner sum is `0`; it is always `≤ ‖U_n^z‖‖U_n^w‖ ≤ CL^m`. With `ρ=2c/L+2/n`-type choices and `n→∞`:
-`|K_H(z,w)| ≤ CL^m∫_{|t| ≥ Ld(z,w)/c-5}|g(t)|dt ≤ C_NL^m(1+Ld(z,w))^{-N}` (decay of `g` of order `N+2`; if `Ld(z,w) ≤ 10c`, the trivial bound).
+`|K_H(z,w)| ≤ CL^m∫_{|t| ≥ Ld(z,w)/c-5-1/c}|g(t)|dt ≤ C_NL^m(1+Ld(z,w))^{-N}` (decay of `g` of order `N+2`; if `Ld(z,w) ≤ 10c+2`, the trivial bound).
 6. Lipschitz version: replace `U_n^z` by `U_n^z-U_n^{z'}`, supported in `B(z,ρ+1/L)` since `d(z,z')≤1/L`, with norm `≤ CL^{m/2}·L(d(z,z')+2/n)`; `n→∞`.
+
+## Added after the review (follow this where it differs from the text above)
+**M14.5–6, `kernel_decay`, `kernel_lipschitz`: constants.** With `ρ = 2c/L+2/n` the inner sum vanishes for `|t| < Ld/c-4-4L/(nc)`, so `-5` is right for `n` large. In step 6 the first support has radius `ρ+1/L`, so the threshold is `Ld/c-5-1/c`. Write there "`|t| ≥ Ld(z,w)/c-5-1/c`; if `Ld(z,w) ≤ 10c+2`, the trivial bound". For `Ld > 10c+2` the threshold is at least `Ld/(2c)`.

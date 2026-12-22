@@ -87,6 +87,14 @@ theorem theorem7 (hm : 1 ≤ finrank ℝ E) :
         (2 * ε ≤ ε₀ → IsMZ vol 𝓔 Z') := by
   sorry
 
+/-- **Lemma 5**, for all `L ≥ 1`. -/
+theorem lemma5 (hm : 1 ≤ finrank ℝ E) {S : SpectralSystem M (riemannianVolume I M)}
+    (hS : S.IsLaplace I) {G : ℝ → ℝ} (hG : IsMultiplier G) :
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ R : ℝ, 0 < R → ∀ ξ : M,
+      ∫ z in Metric.ball ξ (R / L), ∫ w in (Metric.ball ξ (R / L))ᶜ,
+        S.kernel G L z w ^ 2 ∂vol ∂vol ≤ C * R ^ (finrank ℝ E - 1) := by
+  sorry
+
 /-- **Theorem 1 (= Theorem 8)**, Marcinkiewicz–Zygmund families. -/
 theorem theorem1_sampling (hm : 1 ≤ finrank ℝ E) {Z : TriangularFamily M} (hZ : IsMZ vol 𝓔 Z) :
     ∃ Z' : TriangularFamily M, Z'.IsSubfamily Z ∧ Z'.UniformlySeparated ∧ IsMZ vol 𝓔 Z' ∧

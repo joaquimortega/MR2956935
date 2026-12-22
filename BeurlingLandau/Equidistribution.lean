@@ -32,11 +32,11 @@ balls of radius `R/L`
 have the right proportion of points up to a factor `1 ± η`, then the normalized counting measures
 converge weakly to the
 normalized measure. This is the second half of the proof of Theorem 11. -/
-theorem tendsto_average_of_balls (hm : 1 ≤ m)
+theorem tendsto_average_of_balls
     (hvol : ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ η : ℝ, 0 < η → ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ r : ℝ, 0 < r → r < r₀ →
       ∀ z : M,
       |μ.real (Metric.ball z r) - c₀ * r ^ m| ≤ η * r ^ m)
-    (Z : TriangularFamily M) (hcard : ∀ᶠ L : ℝ in atTop, 0 < Z.card L)
+    (Z : TriangularFamily M)
     (hball : ∀ η : ℝ, 0 < η → ∃ R : ℝ, 0 < R ∧ ∀ᶠ L : ℝ in atTop, ∀ ξ : M,
       |(Nat.card {j // Z.pt L j ∈ Metric.ball ξ (R / L)} : ℝ) / Z.card L -
         μ.real (Metric.ball ξ (R / L)) / μ.real Set.univ| ≤

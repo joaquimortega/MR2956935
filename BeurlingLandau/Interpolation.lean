@@ -48,6 +48,13 @@ theorem proposition1 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInte
     Z.UniformlySeparated := by
   sorry
 
+/-- Interpolation with a linear operator of bounded norm (the interpolants of least norm). -/
+theorem exists_linear_interpolation {Z : TriangularFamily M} (hZ : IsInterpolating μ S.E Z) :
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∃ P : (Fin (Z.card L) → ℝ) →ₗ[ℝ] S.E L,
+      ∀ c, (∀ j, (P c : M → ℝ) (Z.pt L j) = c j) ∧
+        ∫ x, (P c : M → ℝ) x ^ 2 ∂μ ≤ C / (finrank ℝ (S.E L) : ℝ) * ∑ j, c j ^ 2 := by
+  sorry
+
 /-- **Theorem 4.** A small perturbation of an interpolating family is interpolating. -/
 theorem theorem4 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInterpolating μ S.E Z) :
     ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ : ℝ, 0 < δ → δ ≤ δ₀ → ∀ z' : (L : ℝ) → Fin (Z.card L) → M,

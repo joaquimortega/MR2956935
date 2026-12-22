@@ -55,40 +55,40 @@ theorem modConcentration_sum (β : ℝ → ℝ) (L : ℝ) (hA : MeasurableSet A)
       ∑ i : S.idx L, (S.concMatrix β L A).mulVec c i * S.φ i z := by
   sorry
 
-theorem concentration_sum (L : ℝ) (hA : MeasurableSet A) (c : S.idx L → ℝ) (z : M) :
+theorem concentration_sum (L : ℝ) (A : Set M) (c : S.idx L → ℝ) (z : M) :
     S.concentration L A (fun x ↦ ∑ i : S.idx L, c i * S.φ i x) z =
       ∑ i : S.idx L, (S.concMatrix (fun _ ↦ 1) L A).mulVec c i * S.φ i z := by
   sorry
 
 /-- `⟨T f, f⟩ = ∫_A |B f|²`. -/
-theorem dotProduct_concMatrix_mulVec (β : ℝ → ℝ) (L : ℝ) (hA : MeasurableSet A) (c : S.idx L → ℝ) :
+theorem dotProduct_concMatrix_mulVec (β : ℝ → ℝ) (L : ℝ) (A : Set M) (c : S.idx L → ℝ) :
     c ⬝ᵥ (S.concMatrix β L A).mulVec c = ∫ x in A, (∑ i : S.idx L,
       β (S.lam i / L) * c i * S.φ i x) ^ 2 ∂μ := by
   sorry
 
-theorem eigenvalues_concMatrix_nonneg (β : ℝ → ℝ) (L : ℝ) (hA : MeasurableSet A) (i : S.idx L) :
+theorem eigenvalues_concMatrix_nonneg (β : ℝ → ℝ) (L : ℝ) (A : Set M) (i : S.idx L) :
     0 ≤ (S.isHermitian_concMatrix β L A).eigenvalues i := by
   sorry
 
 theorem eigenvalues_concMatrix_le_one {β : ℝ →
-    ℝ} (hβ : ∀ x, |β x| ≤ 1) (L : ℝ) (hA : MeasurableSet A) (i : S.idx L) :
+    ℝ} (hβ : ∀ x, |β x| ≤ 1) (L : ℝ) (A : Set M) (i : S.idx L) :
     (S.isHermitian_concMatrix β L A).eigenvalues i ≤ 1 := by
   sorry
 
 /-- `tr T = ∫_A B̃(z, z)`, where `B̃` has the multiplier `β²`. -/
-theorem trace_concMatrix (β : ℝ → ℝ) (L : ℝ) (hA : MeasurableSet A) :
+theorem trace_concMatrix (β : ℝ → ℝ) (L : ℝ) (A : Set M) :
     (S.concMatrix β L A).trace = ∫ z in A, S.kernel (fun x ↦ β x ^ 2) L z z ∂μ := by
   sorry
 
 /-- `tr (T ∘ T) = ∫∫_{A × A} |B̃(z, w)|²`. -/
-theorem trace_concMatrix_mul (β : ℝ → ℝ) (L : ℝ) (hA : MeasurableSet A) :
+theorem trace_concMatrix_mul (β : ℝ → ℝ) (L : ℝ) (A : Set M) :
     (S.concMatrix β L A * S.concMatrix β L A).trace =
       ∫ z in A, ∫ w in A, S.kernel (fun x ↦ β x ^ 2) L z w ^ 2 ∂μ ∂μ := by
   sorry
 
 /-- `tr K_A^{L(1-ε)} ≤ tr T ≤ tr K_A^L`. -/
 theorem trace_concMatrix_bounds {ε L : ℝ} (hL : 0 < L) {β : ℝ →
-    ℝ} (hβ : IsCutoff ε β) (hA : MeasurableSet A) :
+    ℝ} (hβ : IsCutoff ε β) (A : Set M) :
     ∫ z in A, S.K (L * (1 - ε)) z z ∂μ ≤ (S.concMatrix β L A).trace ∧
       (S.concMatrix β L A).trace ≤ ∫ z in A, S.K L z z ∂μ := by
   sorry
@@ -140,7 +140,7 @@ theorem exists_normalization_bounds (h : S.IsLocalized m) :
   sorry
 
 /-- (9): the trace of `T` is at least `((1 - ε)^m - η) k_L vol(A) / vol(M)` for `L` large. -/
-theorem trace_lower (h : S.IsLocalized m) {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) {β : ℝ →
+theorem trace_lower (h : S.IsLocalized m) {ε : ℝ} (h1 : ε < 1) {β : ℝ →
     ℝ} (hβ : IsCutoff ε β) {R : ℝ}
     (hR : 0 < R) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ L : ℝ in atTop, ∀ ξ : M,

@@ -39,9 +39,9 @@ theorem card_eigenvalues_gt_le (hA : A.IsHermitian) {N : ℕ} (ℓ : Fin N → (
     Nat.card {i // γ < hA.eigenvalues i} ≤ N := by
   sorry
 
-/-- `#{λ_j > γ} ≥ tr A - (tr A - tr A²) / (1 - γ)` if `0 ≤ λ_j ≤ 1` and `0 ≤ γ < 1`. -/
+/-- `#{λ_j > γ} ≥ tr A - (tr A - tr A²) / (1 - γ)` if `0 ≤ λ_j ≤ 1` and `γ < 1`. -/
 theorem trace_sub_le_card_eigenvalues_gt (hA : A.IsHermitian) (h0 : ∀ i, 0 ≤ hA.eigenvalues i)
-    (h1 : ∀ i, hA.eigenvalues i ≤ 1) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) :
+    (h1 : ∀ i, hA.eigenvalues i ≤ 1) {γ : ℝ} (hγ1 : γ < 1) :
     A.trace - 1 / (1 - γ) * (A.trace - (A * A).trace) ≤
       (Nat.card {i // γ < hA.eigenvalues i} : ℝ) := by
   sorry

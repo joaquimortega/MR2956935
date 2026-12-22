@@ -47,6 +47,12 @@ theorem exists_bernstein_L2 (h : S.IsLocalized m) :
       (f x - f y) ^ 2 ≤ C * finrank ℝ (S.E L) * (L * dist x y) ^ 2 * ∫ z, f z ^ 2 ∂μ := by
   sorry
 
+/-- `|f(z)|² ≤ C ∫ L^m (1 + L d(z, w))^{-N} |f(w)|² dμ(w)` for `f ∈ E_L` and `N > m`. -/
+theorem exists_sq_le_integral_decay (h : S.IsLocalized m) {N : ℕ} (hN : m < N) :
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L, ∀ z : M,
+      f z ^ 2 ≤ C * ∫ w, L ^ m / (1 + L * dist z w) ^ N * f w ^ 2 ∂μ := by
+  sorry
+
 /-- Sums of the oscillation over separated points: if `d(z_j, z'_j) ≤ δ/L`, `δ ≤ 1`, and the `z_j`
 are separated by
 `s/L`, then `(1/k_L) ∑ |f(z_j) - f(z'_j)|² ≤ C δ² ‖f‖₂²`, with `C` depending on `s`. -/

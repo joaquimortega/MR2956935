@@ -11,3 +11,6 @@ To avoid `|∇u|²` as a function of time and space one can expand it in the fin
 `θ(x)=Real.smoothTransition (x/δ)`: smooth, monotone, `0` for `x≤0`, `1` for `x≥δ`. `energy_le` with `c_i=coef f i`, `a=C`: `∫_{v≠0}(∑_Fc_icos(tλ_i)φ_i)² ≤ ∫θ(ψ)(∑_Fc_iφ_i)²`. The right side: `θ(ψ)f=0`, so it is `∫θ(ψ)(∑_Fc_iφ_i-f)² ≤ ‖∑_Fc_iφ_i-f‖²→0` along the finite sets `F` (completeness).
 `∑_{i∈F}cos(tλ_i)c_i(f)c_i(v)=∫(∑_Fcos(tλ_i)c_iφ_i)v`, `|·| ≤ (∫_{v≠0}(∑_F…)²)^{1/2}‖v‖₂→0`. The series converges absolutely, so its sum is `0`.
 (The best speed is 1; it is not needed.)
+
+## Added after the review (follow this where it differs from the text above)
+**M18, `exists_hasPropagation`: the case `f = 0`.** `Metric.infDist x ∅ = 0`, so the distance to `A = {f ≠ 0}` has no meaning if `A` is empty. Say: "if `A = ∅` then `f = 0` and all coefficients vanish; from now on `A ≠ ∅`". The definition of `HasPropagation` uses pointwise supports. This is a weaker requirement than essential supports, it is what the proof gives, and M14 can use it after changing `v` and `U_n^z` on null sets.

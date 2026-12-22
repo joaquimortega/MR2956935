@@ -44,9 +44,11 @@ def bandlimited (L : ℝ) : Submodule ℝ (M → ℝ) :=
 
 end Def
 
+universe u
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type u} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
@@ -62,7 +64,8 @@ structure SpectralSystem.IsLaplace (I : ModelWithCorners ℝ E H) [I.Boundaryles
 
 variable (I M) in
 /-- The spectral theorem for the Laplacian. -/
-theorem exists_isLaplace : ∃ S : SpectralSystem M (riemannianVolume I M), S.IsLaplace I := by
+theorem exists_isLaplace :
+    ∃ S : SpectralSystem.{u, u} M (riemannianVolume I M), S.IsLaplace I := by
   sorry
 
 namespace SpectralSystem.IsLaplace

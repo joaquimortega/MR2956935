@@ -46,6 +46,12 @@ theorem exists_diag_bounds (h : S.IsLocalized m) :
       ∀ z : M, c * L ^ m ≤ S.K L z z ∧ S.K L z z ≤ C * L ^ m := by
   sorry
 
+/-- The kernel of a cut-off with `ε = 1/2` is at least `c L^m` on the diagonal. -/
+theorem exists_le_kernel_diag (h : S.IsLocalized m) :
+    ∃ c : ℝ, 0 < c ∧ ∀ β : ℝ → ℝ, IsCutoff (1 / 2) β → ∀ L : ℝ, 1 ≤ L → ∀ z : M,
+      c * L ^ m ≤ S.kernel β L z z := by
+  sorry
+
 theorem exists_finrank_bounds (h : S.IsLocalized m) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
       c * L ^ m ≤ (finrank ℝ (S.E L) : ℝ) ∧ (finrank ℝ (S.E L) : ℝ) ≤ C * L ^ m := by
@@ -104,10 +110,11 @@ theorem exists_card_annulus_le (h : S.IsLocalized m) (hm : 1 ≤
 end SpectralSystem.IsLocalized
 
 /-- Interpolation between `L¹` and `L^∞` (Riesz–Thorin) for an operator `v ↦ ∑_j a(·, j) v_j` with
-`∑_j |a(x, j)| ≤ A` and `∫ |a(·, j)| ≤ B`. -/
+`∑_j |a(x, j)| ≤ A` and `∫ |a(·, j)| ≤ B`. The hypothesis `0 ≤ A` is needed if `X` is empty. -/
 theorem integral_sq_sum_le {X : Type*} [MeasurableSpace X] {ν : Measure X} {n : ℕ} {a : X →
     Fin n → ℝ}
-    (ha : ∀ j, Integrable (fun x ↦ a x j) ν) {A B : ℝ} (hA : ∀ x, ∑ j, |a x j| ≤ A)
+    (ha : ∀ j, Integrable (fun x ↦ a x j) ν) {A B : ℝ} (hA0 : 0 ≤ A)
+    (hA : ∀ x, ∑ j, |a x j| ≤ A)
     (hB : ∀ j, ∫ x, |a x j| ∂ν ≤ B) (v : Fin n → ℝ) :
     ∫ x, (∑ j, a x j * v j) ^ 2 ∂ν ≤ A * B * ∑ j, v j ^ 2 := by
   sorry

@@ -11,3 +11,27 @@ Other way: `laplaceBeltrami_eq_sum_chartInvGramMatrix_hessian` and `hessian_appl
 7. `exists_norm_mgradient_le_chart`: `|∇f|² = ∑g^{ij}∂_iF∂_jF ≤ C|dF|²`; compare `ChartCutoff.exists_ball_norm_fderiv_le_…` (the other direction, same file). Or: `‖∇f(x)‖=‖mvfderiv f x‖ ≤ ‖fderiv F‖·‖mfderiv φ‖`, and `‖mfderiv φ‖` is bounded near `p` (`DerivativeBound.exists_eventually_norm_mfderiv_le`).
 8. `abs_sub_le_of_norm_mgradient_le`: `IsRiemannianManifold.lipschitzWith_of_norm_mfderiv_le` (`Distance.lean`).
 9. `laplaceBeltrami_sq`: `Laplacian/ChainRule`. `exists_bochner`: `laplaceBeltrami_norm_sq_mgradient`; the Hessian term is `≥0`; `|Ric(v,v)| ≤ K|v|²` on the compact `M` (`exists_bound_abs_ricciTensor_unit_of_isCompact`, by homogeneity).
+
+## Added after the review (follow this where it differs from the text above)
+**`exists_isLaplace` (M15.1): the universe of the index type is free.**
+`SpectralSystem.{u_1, u_2} M μ` has its index type `ι : Type u_2`. In `∃ S : SpectralSystem M (riemannianVolume I M), …` Lean makes `u_2` a universe parameter of the theorem (`#check` gives `exists_isLaplace.{u_1,u_2,u_3,u_4}`). The proof takes `ι = s` with `s : Set (Lp ℝ 2 _)`, which lives in the universe of `M`. The statement is true, but the written proof does not typecheck.
+Fix (compiled, with `sorry` as proof):
+```lean
+universe u
+-- in the variable line: {M : Type u} instead of {M : Type*}
+variable (I M) in
+theorem exists_isLaplace :
+    ∃ S : SpectralSystem.{u, u} M (riemannianVolume I M), S.IsLaplace I := by
+  sorry
+```
+`Main.lean` and `Admissible.lean` only use the existence of some `S`, so nothing else changes.
+
+**M15.6, `exists_dist_chart`: two library lemmas give it at once.** They are `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt` (`Riemannian/MetricBridge`) and `TauCeti.IsRiemannianManifold.exists_lipschitzOnWith_extChartAt_symm_of_isCompact` (`Riemannian/Distance`). A complete proof with standard axioms is in `scratch/rv2_dist_chart.lean`; adapt it to the exact form of the statement.
+
+**M15.5, chart formula for the Laplacian.** Best source: `sum_fderiv_chartFlux_eq_chartVolumeDensity_mul_divergence` (`VolumeDensity/Divergence`), already in terms of `fderiv`. Also `contMDiffOn_chartGramMatrix_entry`, `contMDiffOn_chartInvGramMatrix_entry`, `chartInvGramMatrix_def`, `posDef_chartGramMatrix`.
+
+**M15.7, gradient in a chart.** Use `exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm` (`Gradient/Basic`; one constant for all `f`; compiled). `exists_ball_norm_fderiv_le_and_chartVolumeDensity_mem_Ioo` is the opposite inequality.
+
+**M15.8, `abs_sub_le_of_norm_mgradient_le`.** `IsRiemannianManifold.lipschitzWith_of_norm_mfderiv_le` asks for a constant `C ≠ 0`. Apply it with `B+ε` and let `ε → 0`. `B ≥ 0` because `M` has the point `x`. Convert norms with `norm_mgradient_eq_norm_mvfderiv`.
+
+**M15.9, `exists_bochner`.** The instance for the Ricci bound is found: `(leviCivitaConnection I M).exists_bound_abs_ricciTensor_unit_of_isCompact isCompact_univ` compiled. The Bochner formula has the term `mvfderiv I (Δf) x (∇f x)`; convert it with `inner_mgradient`. Green's identities ask for `HasCompactSupport`: use `HasCompactSupport.of_compactSpace`.

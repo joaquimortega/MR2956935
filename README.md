@@ -54,7 +54,6 @@ Not proved: the product property of the complex and quaternionic projective spac
 ## Checks
 
 - [comparator](https://github.com/leanprover/comparator) accepts the 13 main theorems ("Your solution is okay!", one run with 12 GB). `BLChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
-
 - `lake build` gives no warning in `BeurlingLandau/` (Mathlib standard linter set) and `#lint` finds nothing. See [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 - The axioms of all the constants of the project are `propext`, `Classical.choice` and `Quot.sound`.
 - The formalization has 36 files and about 15100 lines.

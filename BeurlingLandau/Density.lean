@@ -5,12 +5,18 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import BeurlingLandau.Sampling
 public import BeurlingLandau.Technical
 
 /-!
 # The density theorem
 
 Theorem 8 (Theorem 1 of the introduction) for a localized spectral system.
+
+## Implementation notes
+
+Both counting estimates are proved for `R` large and then `L` large; the error `K R^{m-1}` is
+absorbed by `mul_pow_pred_le`.
 -/
 
 @[expose] public section
@@ -32,12 +38,9 @@ private theorem card_ball_le_add {n : ℕ} (x : Fin n → M) (ξ : M) (r r' : �
     Nat.card {j // x j ∈ Metric.ball ξ r'} ≤ Nat.card {j // x j ∈ Metric.ball ξ r} +
       Nat.card {j // x j ∈ Metric.ball ξ r' ∧ x j ∉ Metric.ball ξ r} := by
   change {j | x j ∈ Metric.ball ξ r'}.ncard ≤ {j | x j ∈ Metric.ball ξ r}.ncard +
-    {j | x j ∈ Metric.ball ξ r' ∧ x j ∉ Metric.ball ξ r}.ncard
-  refine le_trans (Set.ncard_le_ncard (fun j hj ↦ ?_) (Set.toFinite _))
-    (Set.ncard_union_le _ _)
-  by_cases hr : x j ∈ Metric.ball ξ r
-  · exact Or.inl hr
-  · exact Or.inr ⟨hj, hr⟩
+    ({j | x j ∈ Metric.ball ξ r'} \ {j | x j ∈ Metric.ball ξ r}).ncard
+  rw [add_comm]
+  exact Set.ncard_le_ncard_sdiff_add_ncard _ _
 
 /-- There are arbitrarily small `ε > 0` with `1 - (1 - ε) ^ m` small. -/
 private theorem exists_small_eps (m : ℕ) {τ a : ℝ} (hτ : 0 < τ) (ha : 0 < a) :
@@ -51,14 +54,25 @@ private theorem exists_small_eps (m : ℕ) {τ a : ℝ} (hτ : 0 < τ) (ha : 0 <
   obtain ⟨ε, hε, h0⟩ := (h1.and self_mem_nhdsWithin).exists
   exact ⟨ε, h0, hε.1, hε.2.1, hε.2.2⟩
 
-/-- The estimate behind the first part of Theorem 8: for a uniformly separated
-Marcinkiewicz–Zygmund family, for each
-`η > 0`, if `R` is large and then `L` is large, all the balls `B(ξ, R/L)` contain at least `(1 - η)
-k_L vol(B) / vol(M)`
-points. -/
-theorem exists_count_lower (h : S.IsLocalized m) (hm : 1 ≤
-    m) {Z : TriangularFamily M} (hsep : Z.UniformlySeparated)
-    (hZ : IsMZ μ S.E Z) {η : ℝ} (hη : 0 < η) :
+/-- The error term `K R^{m-1}` is absorbed in `η Λ / 4` if `R` is large. -/
+private theorem mul_pow_pred_le {m : ℕ} (hm : m ≠ 0) {R K η c Λ : ℝ} (hR : 0 < R) (hηc : 0 < η * c)
+    (hΛ : c * R ^ m ≤ Λ) (hRK : 4 * K / (η * c) ≤ R) (hη : 0 ≤ η) :
+    K * R ^ (m - 1) ≤ η / 4 * Λ := by
+  have h1 : K ≤ η / 4 * c * R := by
+    rw [div_le_iff₀ hηc] at hRK
+    linarith
+  calc K * R ^ (m - 1) ≤ η / 4 * c * R * R ^ (m - 1) :=
+        mul_le_mul_of_nonneg_right h1 (by positivity)
+    _ = η / 4 * (c * R ^ m) := by
+        rw [← mul_pow_sub_one hm R]
+        ring
+    _ ≤ η / 4 * Λ := mul_le_mul_of_nonneg_left hΛ (by positivity)
+
+/-- The estimate behind the first part of Theorem 8: for a uniformly separated Marcinkiewicz–Zygmund
+family, for each `η > 0`, if `R` is large and then `L` is large, all the balls `B(ξ, R/L)` contain
+at least `(1 - η) k_L vol(B) / vol(M)` points. -/
+theorem exists_count_lower (h : S.IsLocalized m) (hm : 1 ≤ m) {Z : TriangularFamily M}
+    (hsep : Z.UniformlySeparated) (hZ : IsMZ μ S.E Z) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ R : ℝ in atTop, ∀ᶠ L : ℝ in atTop, ∀ ξ : M,
       (1 - η) * (finrank ℝ (S.E L) * μ.real (Metric.ball ξ (R / L)) / μ.real Set.univ) ≤
         (Nat.card {j // Z.pt L j ∈ Metric.ball ξ (R / L)} : ℝ) := by
@@ -78,18 +92,15 @@ theorem exists_count_lower (h : S.IsLocalized m) (hm : 1 ≤
   have hR0 : 0 < R := one_pos.trans_le hR1
   filter_upwards [eventually_ge_atTop 1, hnorm R hR0, hpr R hR1, hann R hR1,
     h.trace_lower hε1 hβ (η := η / 4) (by positivity)] with L hL1 hn hp ha htr ξ
-  set A := Metric.ball ξ (R / L) with hA
+  set A := Metric.ball ξ (R / L)
   set Λ := (finrank ℝ (S.E L) : ℝ) * μ.real A / μ.real Set.univ
-  set δ := 1 - (1 - ε) ^ m with hδdef
-  have hδ0 : 0 ≤ δ := sub_nonneg.2 (pow_le_one₀ (by linarith) (by linarith))
+  set δ := 1 - (1 - ε) ^ m
+  have : 0 ≤ δ := sub_nonneg.2 (pow_le_one₀ (by linarith) (by linarith))
   have hcΛ : c * R ^ m ≤ Λ := (hn ξ).1
   have hΛ0 : 0 ≤ Λ := (by positivity : 0 ≤ c * R ^ m).trans hcΛ
   set H := S.isHermitian_concMatrix β L A
-  have hβ1 : ∀ x, |β x| ≤ 1 := fun x ↦ by
-    rw [abs_of_nonneg (hβ.nonneg x)]
-    exact hβ.le_one x
   have h4 := trace_sub_le_card_eigenvalues_gt H (S.eigenvalues_concMatrix_nonneg β L A)
-    (S.eigenvalues_concMatrix_le_one hβ1 L A) hγ1
+    (S.eigenvalues_concMatrix_le_one hβ.abs_le_one L A) hγ1
   have h5 : (Nat.card {i // γ < H.eigenvalues i} : ℝ) ≤
       (Nat.card {j // Z.pt L j ∈ Metric.ball ξ ((R + t) / L)} : ℝ) :=
     Nat.cast_le.2 (h3 t le_rfl ε β hβ L hL1 R hR0 ξ)
@@ -114,16 +125,8 @@ theorem exists_count_lower (h : S.IsLocalized m) (hm : 1 ≤
         ≤ 1 / (1 - γ) * (C₁ * (η * c * (1 - γ) / (4 * C₁)) * R ^ m) := by gcongr
       _ = η / 4 * (c * R ^ m) := by field_simp
       _ ≤ η / 4 * Λ := mul_le_mul_of_nonneg_left hcΛ (by positivity)
-  have hrest : K * R ^ (m - 1) ≤ η / 4 * Λ := by
-    have h10 : K ≤ η / 4 * c * R := by
-      rw [div_le_iff₀ (by positivity)] at hRK
-      linarith
-    calc K * R ^ (m - 1) ≤ η / 4 * c * R * R ^ (m - 1) :=
-          mul_le_mul_of_nonneg_right h10 (by positivity)
-      _ = η / 4 * (c * R ^ m) := by
-          rw [← mul_pow_sub_one (show m ≠ 0 by lia) R]
-          ring
-      _ ≤ η / 4 * Λ := mul_le_mul_of_nonneg_left hcΛ (by positivity)
+  have hrest : K * R ^ (m - 1) ≤ η / 4 * Λ :=
+    mul_pow_pred_le (by lia) hR0 (by positivity) hcΛ hRK hη.le
   have hsplit : 1 / (1 - γ) * (C₁ * δ * R ^ m + C₂ * R ^ (m - 1)) + C₄ * R ^ (m - 1) =
       1 / (1 - γ) * (C₁ * δ * R ^ m) + K * R ^ (m - 1) := by
     rw [hK]
@@ -174,19 +177,16 @@ theorem exists_count_upper (h : S.IsLocalized m) (hm : 1 ≤ m) {Z : TriangularF
   have hRt1 : 1 ≤ R - t := by linarith
   filter_upwards [eventually_ge_atTop 1, hnorm R hR0, hpr R hR1, hann (R - t) hRt1,
     h.trace_upper hβ hρ0.le (η := η / 4) (by positivity)] with L hL1 hn hp ha htr ξ
-  set A := Metric.ball ξ (R / L) with hA
+  set A := Metric.ball ξ (R / L)
   set Λ := (finrank ℝ (S.E L) : ℝ) * μ.real A / μ.real Set.univ
-  set δ := 1 - (1 - ε) ^ m with hδdef
-  have hδ0 : 0 ≤ δ := sub_nonneg.2 (pow_le_one₀ (by linarith) (by linarith))
+  set δ := 1 - (1 - ε) ^ m
+  have : 0 ≤ δ := sub_nonneg.2 (pow_le_one₀ (by linarith) (by linarith))
   have hcΛ : c * R ^ m ≤ Λ := (hn ξ).1
   have hΛ0 : 0 ≤ Λ := (by positivity : 0 ≤ c * R ^ m).trans hcΛ
   set H := S.isHermitian_concMatrix β (L * (1 + ρ)) A
-  have hβ1' : ∀ x, |β x| ≤ 1 := fun x ↦ by
-    rw [abs_of_nonneg (hβ.nonneg x)]
-    exact hβ.le_one x
   have h5 := card_eigenvalues_ge_le_trace_add H
     (S.eigenvalues_concMatrix_nonneg β (L * (1 + ρ)) A)
-    (S.eigenvalues_concMatrix_le_one hβ1' (L * (1 + ρ)) A) hC
+    (S.eigenvalues_concMatrix_le_one hβ.abs_le_one (L * (1 + ρ)) A) hC
   have h6 := h4 t le_rfl ε β hβ ρ hρ0 (by rw [hβ1]; exact one_pos) L hL1 R hR0 ξ
   rw [hβ1, one_pow, mul_one] at h6
   have h6' : (Nat.card {j // Z.pt L j ∈ Metric.ball ξ ((R - t) / L)} : ℝ) ≤
@@ -210,16 +210,8 @@ theorem exists_count_upper (h : S.IsLocalized m) (hm : 1 ≤ m) {Z : TriangularF
         ≤ 1 / C * (C₁ * P * (η * c * C / (4 * C₁ * P)) * R ^ m) := by gcongr
       _ = η / 4 * (c * R ^ m) := by field_simp
       _ ≤ η / 4 * Λ := mul_le_mul_of_nonneg_left hcΛ (by positivity)
-  have hrest : K * R ^ (m - 1) ≤ η / 4 * Λ := by
-    have h11 : K ≤ η / 4 * c * R := by
-      rw [div_le_iff₀ (by positivity)] at hRK
-      linarith
-    calc K * R ^ (m - 1) ≤ η / 4 * c * R * R ^ (m - 1) :=
-          mul_le_mul_of_nonneg_right h11 (by positivity)
-      _ = η / 4 * (c * R ^ m) := by
-          rw [← mul_pow_sub_one (show m ≠ 0 by lia) R]
-          ring
-      _ ≤ η / 4 * Λ := mul_le_mul_of_nonneg_left hcΛ (by positivity)
+  have hrest : K * R ^ (m - 1) ≤ η / 4 * Λ :=
+    mul_pow_pred_le (by lia) hR0 (by positivity) hcΛ hRK hη.le
   have hsplit : 1 / C * (C₁ * P * δ * R ^ m + C₂ * R ^ (m - 1)) + C₄ * R ^ (m - 1) =
       1 / C * (C₁ * P * δ * R ^ m) + K * R ^ (m - 1) := by
     rw [hK]
@@ -238,14 +230,12 @@ private theorem eventually_densityQuotient_eq (h : S.IsLocalized m) (Z : Triangu
         ((Nat.card {j // Z.pt L j ∈ Metric.ball ξ (R / L)} : ℝ) /
           (finrank ℝ (S.E L) * μ.real (Metric.ball ξ (R / L)) / μ.real Set.univ)) := by
   obtain ⟨c, C, hc, _, hnorm⟩ := h.exists_normalization_bounds
-  obtain ⟨ck, Ck, hck, _, hk⟩ := h.exists_finrank_bounds
   filter_upwards [eventually_gt_atTop 0] with R hR
   filter_upwards [eventually_ge_atTop 1, hnorm R hR] with L hL hn ξ
-  have hL0 : 0 < L := one_pos.trans_le hL
   have hΛ : 0 < finrank ℝ (S.E L) * μ.real (Metric.ball ξ (R / L)) / μ.real Set.univ :=
     (by positivity : 0 < c * R ^ m).trans_le (hn ξ).1
   refine ⟨hΛ, ?_⟩
-  have hk0 : (0 : ℝ) < finrank ℝ (S.E L) := (mul_pos hck (pow_pos hL0 m)).trans_le (hk L hL).1
+  have hk0 := h.finrank_E_pos hL
   have hu : 0 < μ.real (Set.univ : Set M) := h.measure_univ_pos
   have hb : 0 < μ.real (Metric.ball ξ (R / L)) := by
     refine measureReal_nonneg.lt_of_ne' fun h0 ↦ ?_
@@ -259,9 +249,9 @@ private theorem eventually_densityQuotient_eq (h : S.IsLocalized m) (Z : Triangu
   congr 1
   field_simp
 
-theorem one_le_lowerDensity (h : S.IsLocalized m) (hm : 1 ≤
-    m) {Z : TriangularFamily M} (hsep : Z.UniformlySeparated)
-    (hZ : IsMZ μ S.E Z) : 1 ≤ lowerDensity μ S.E Z := by
+/-- A uniformly separated Marcinkiewicz–Zygmund family has lower density at least `1`. -/
+theorem one_le_lowerDensity (h : S.IsLocalized m) (hm : 1 ≤ m) {Z : TriangularFamily M}
+    (hsep : Z.UniformlySeparated) (hZ : IsMZ μ S.E Z) : 1 ≤ lowerDensity μ S.E Z := by
   have key : ∀ η : ℝ, 0 < η → ENNReal.ofReal (1 - η) ≤ lowerDensity μ S.E Z := by
     intro η hη
     refine le_liminf_of_le (by isBoundedDefault) ?_
@@ -279,8 +269,8 @@ theorem one_le_lowerDensity (h : S.IsLocalized m) (hm : 1 ≤
   exact le_of_tendsto hlim (eventually_nhdsWithin_of_forall key)
 
 /-- **Theorem 8**, first part. -/
-theorem theorem8_sampling (h : S.IsLocalized m) (hm : 1 ≤
-    m) {Z : TriangularFamily M} (hZ : IsMZ μ S.E Z) :
+theorem theorem8_sampling (h : S.IsLocalized m) (hm : 1 ≤ m) {Z : TriangularFamily M}
+    (hZ : IsMZ μ S.E Z) :
     ∃ Z' : TriangularFamily M, Z'.IsSubfamily Z ∧ Z'.UniformlySeparated ∧ IsMZ μ S.E Z' ∧
       1 ≤ lowerDensity μ S.E Z' := by
   obtain ⟨Z', hsub, hsep, hMZ⟩ := h.theorem5 hZ

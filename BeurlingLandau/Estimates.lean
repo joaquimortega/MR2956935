@@ -10,20 +10,18 @@ public import BeurlingLandau.Basics
 /-!
 # Estimates of sums and integrals of the decay function
 
-Consequences of the volume of small balls and of the local Weyl law: `k_L ≃ L^m`, `K_L(z, z) ≃
-L^m`, integrals of
-`(1 + L d(z, w))^{-N}` over the space and outside a ball, and sums over separated points. The
-points are given by a
-finite type of indices, so that repeated points are allowed where the statement makes sense.
+Consequences of the volume of small balls and of the local Weyl law: `k_L ≃ L^m`, `K_L(z, z) ≃ L^m`,
+integrals of `(1 + L d(z, w))^{-N}` over the space and outside a ball, and sums over separated
+points. The points are given by a finite type of indices, so that repeated points are allowed where
+the statement makes sense.
 
 ## Implementation notes
 
-The integral of the decay function is bounded by a finite sum of indicators of dyadic balls.
-The sums over separated points are compared with this integral on disjoint balls of radius
-comparable to the separation (`sum_le_setIntegral`); the separation is first decreased to `≤ 1`
-where needed.
-`integral_sq_sum_le` is proved by the Cauchy–Schwarz inequality instead of the Riesz–Thorin
-theorem used in the paper; hypotheses and constant are the same.
+The integral of the decay function is bounded by a finite sum of indicators of dyadic balls. The
+sums over separated points are compared with this integral on disjoint balls of radius comparable to
+the separation (`sum_le_setIntegral`); the separation is first decreased to `≤ 1` where needed.
+`integral_sq_sum_le` is proved by the Cauchy–Schwarz inequality instead of the Riesz–Thorin theorem
+used in the paper; hypotheses and constant are the same.
 -/
 
 @[expose] public section
@@ -33,6 +31,13 @@ open scoped ContDiff ENNReal Topology
 
 namespace BL
 
+/-- Decay functions `a / (1 + L d(f x, g x))^N` are continuous. -/
+theorem continuous_decay_dist {X M : Type*} [TopologicalSpace X] [PseudoMetricSpace M] {L : ℝ}
+    (hL : 0 ≤ L) (a : ℝ) (N : ℕ) {f g : X → M} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x ↦ a / (1 + L * dist (f x) (g x)) ^ N :=
+  continuous_const.div₀ ((continuous_const.add (continuous_const.mul (hf.dist hg))).pow N) fun _ ↦
+    (pow_pos (add_pos_of_pos_of_nonneg one_pos (mul_nonneg hL dist_nonneg)) N).ne'
+
 namespace SpectralSystem.IsLocalized
 
 variable {M : Type*} [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSpace M]
@@ -40,20 +45,11 @@ variable {M : Type*} [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSp
   {μ : Measure M} [IsFiniteMeasure μ] {S : SpectralSystem M μ} {m : ℕ}
 
 omit [Nonempty M] in
-private theorem integrable_K_diag (L : ℝ) : Integrable (fun z ↦ S.K L z z) μ := by
-  have hc : Continuous fun z ↦ S.K L z z :=
-    continuous_finsetSum _ fun i _ ↦ (S.continuous_φ i).mul (S.continuous_φ i)
-  exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-
-omit [Nonempty M] in
+/-- The decay function is integrable. -/
 private theorem integrable_decay {L : ℝ} (hL : 0 ≤ L) (w : M) (N : ℕ) :
-    Integrable (fun z ↦ L ^ m / (1 + L * dist z w) ^ N) μ := by
-  have hc : Continuous fun z ↦ L ^ m / (1 + L * dist z w) ^ N := by
-    refine continuous_const.div₀ ((continuous_const.add
-      (continuous_const.mul (continuous_id.dist continuous_const))).pow N) fun z ↦ ?_
-    have : 0 ≤ L * dist z w := mul_nonneg hL dist_nonneg
-    positivity
-  exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    Integrable (fun z ↦ L ^ m / (1 + L * dist z w) ^ N) μ :=
+  integrable_of_continuous_compact
+    (continuous_decay_dist hL _ N continuous_id continuous_const)
 
 omit [CompactSpace M] [Nonempty M] [MeasurableSpace M] [BorelSpace M] in
 /-- Balls of radius `t / L` around points separated by `s / L` are disjoint if `t ≤ s / 2`. -/
@@ -139,6 +135,7 @@ private theorem sum_le_setIntegral {c : ℝ} (hc : 0 < c)
     (ae_of_all _ (Set.iUnion₂_subset fun j hjJ z hzb ↦ (hz j hjJ z hzb).2))
 
 omit [CompactSpace M] [Nonempty M] [BorelSpace M] in
+/-- `μ(B(z, r)) ≤ C r^m` for all `r > 0`. -/
 theorem exists_volume_le (h : S.IsLocalized m) :
     ∃ C : ℝ, 0 < C ∧ ∀ r : ℝ, 0 < r → ∀ z : M, μ.real (Metric.ball z r) ≤ C * r ^ m := by
   obtain ⟨c₀, hc₀, hv⟩ := h.volume_ball
@@ -158,6 +155,7 @@ theorem exists_volume_le (h : S.IsLocalized m) :
     linarith
 
 omit [Nonempty M] in
+/-- `c r^m ≤ μ(B(z, r))` for `0 < r ≤ 1`. -/
 theorem exists_le_volume (h : S.IsLocalized m) :
     ∃ c : ℝ, 0 < c ∧ ∀ r : ℝ, 0 < r → r ≤ 1 → ∀ z : M, c * r ^ m ≤ μ.real (Metric.ball z r) := by
   obtain ⟨c₀, hc₀, hv⟩ := h.volume_ball
@@ -181,6 +179,7 @@ theorem exists_le_volume (h : S.IsLocalized m) :
       _ ≤ c₀ / 2 * (r₀ / 2) ^ m := mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
       _ ≤ _ := h1.trans h2
 
+/-- The total measure is positive. -/
 theorem measure_univ_pos (h : S.IsLocalized m) : 0 < μ.real Set.univ := by
   obtain ⟨c, hc, hv⟩ := h.exists_le_volume
   obtain ⟨z⟩ := ‹Nonempty M›
@@ -189,6 +188,7 @@ theorem measure_univ_pos (h : S.IsLocalized m) : 0 < μ.real Set.univ := by
   exact hc.trans_le (h1.trans (measureReal_mono (Set.subset_univ _)))
 
 omit [CompactSpace M] [Nonempty M] [BorelSpace M] [IsFiniteMeasure μ] in
+/-- `K_L(z, z) ≃ L^m` for `L ≥ 1`. -/
 theorem exists_diag_bounds (h : S.IsLocalized m) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
       ∀ z : M, c * L ^ m ≤ S.K L z z ∧ S.K L z z ≤ C * L ^ m := by
@@ -242,13 +242,14 @@ theorem exists_le_kernel_diag (h : S.IsLocalized m) :
     exact mul_le_mul ((min_le_right _ _).trans h3) (pow_le_pow_left₀ (by linarith) h2.le m)
       (by positivity) (hc₀.le.trans h3)
 
+/-- `k_L = dim E_L ≃ L^m` for `L ≥ 1`. -/
 theorem exists_finrank_bounds (h : S.IsLocalized m) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
       c * L ^ m ≤ (finrank ℝ (S.E L) : ℝ) ∧ (finrank ℝ (S.E L) : ℝ) ≤ C * L ^ m := by
   obtain ⟨c, C, hc, hC, hb⟩ := h.exists_diag_bounds
   have hU := h.measure_univ_pos
   refine ⟨c * μ.real Set.univ, C * μ.real Set.univ, mul_pos hc hU, mul_pos hC hU, fun L hL ↦ ?_⟩
-  have hi := integrable_K_diag (S := S) L
+  have hi := S.integrable_K_diag μ L
   rw [← S.integral_K_diag L]
   constructor
   · have := integral_mono (integrable_const (c * L ^ m)) hi fun z ↦ (hb L hL z).1
@@ -257,6 +258,12 @@ theorem exists_finrank_bounds (h : S.IsLocalized m) :
   · have := integral_mono hi (integrable_const (C * L ^ m)) fun z ↦ (hb L hL z).2
     rw [integral_const, smul_eq_mul] at this
     linarith
+
+/-- `k_L > 0` for `L ≥ 1`. -/
+theorem finrank_E_pos (h : S.IsLocalized m) {L : ℝ} (hL : 1 ≤ L) :
+    (0 : ℝ) < finrank ℝ (S.E L) := by
+  obtain ⟨c, _, hc, -, hk⟩ := h.exists_finrank_bounds
+  exact (mul_pos hc (pow_pos (one_pos.trans_le hL) m)).trans_le (hk L hL).1
 
 omit [Nonempty M] in
 /-- (2) of Section 1, with `o(L^m)`: `k_L = κ vol(M) L^m + o(L^m)` with the constant `κ` of the
@@ -276,7 +283,8 @@ theorem tendsto_finrank {κ : ℝ}
   have hp : 0 < L ^ m := pow_pos hL0 m
   have h1 := norm_integral_le_of_norm_le_const (μ := μ) (f := fun z ↦ S.K L z z - κ * L ^ m)
     (C := η * L ^ m) (ae_of_all _ fun z ↦ hw L ((le_max_left _ _).trans hL) z)
-  rw [integral_sub (integrable_K_diag L) (integrable_const _), S.integral_K_diag, integral_const,
+  rw [integral_sub (S.integrable_K_diag μ L) (integrable_const _), S.integral_K_diag,
+    integral_const,
     smul_eq_mul, Real.norm_eq_abs] at h1
   have h2 : (finrank ℝ (S.E L) : ℝ) / L ^ m - κ * μ.real Set.univ =
       ((finrank ℝ (S.E L) : ℝ) - μ.real Set.univ * (κ * L ^ m)) / L ^ m := by
@@ -375,8 +383,8 @@ theorem exists_integral_decay_le (h : S.IsLocalized m) {N : ℕ} (hN : m < N) :
     _ = 2 * C * 2 ^ m / ρ' ^ (N - m) := by ring
 
 omit [Nonempty M] in
-/-- Sums over points separated by `s / L`: `∑_{d(z_j, w) ≥ ρ/L} (1 + L d(z_j, w))^{-N} ≤ C (1 +
-ρ)^{-(N - m)}`. -/
+/-- Sums over points separated by `s / L`:
+`∑_{d(z_j, w) ≥ ρ/L} (1 + L d(z_j, w))^{-N} ≤ C (1 + ρ)^{-(N - m)}`. -/
 theorem exists_sum_decay_le (h : S.IsLocalized m) {N : ℕ} (hN : m < N) {s : ℝ} (hs : 0 < s) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ (n : ℕ) (x : Fin n → M), (∀ i j, i ≠ j →
       s / L ≤ dist (x i) (x j)) →
@@ -490,12 +498,56 @@ theorem exists_card_ball_le (h : S.IsLocalized m) {s : ℝ} (hs : 0 < s) :
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
   exact h2
 
+/-- The arithmetic of the volume of an annulus, with the radii `p = R + t + 1` and `q = R - 1`. -/
+private theorem annulus_pow_le {m : ℕ} (hm : 1 ≤ m) {c₀ t R : ℝ} (hc₀ : 0 ≤ c₀) (ht : 0 ≤ t)
+    (hR : 1 ≤ R) :
+    c₀ * ((R + t + 1) ^ m - (R - 1) ^ m) + 1 / R * ((R + t + 1) ^ m + (R - 1) ^ m) ≤
+      (c₀ * (m * (t + 2) * (t + 2) ^ (m - 1)) + 2 * (t + 2) ^ m) * R ^ (m - 1) := by
+  set p := R + t + 1 with hp
+  set q := R - 1 with hq
+  have hR0 : 0 < R := by linarith
+  have hp0 : 0 < p := by linarith
+  have hq0 : 0 ≤ q := by linarith
+  have hqp : q ≤ p := by linarith
+  have hpow : p ^ m - q ^ m ≤ m * (t + 2) * p ^ (m - 1) := by
+    have e : p - q = t + 2 := by
+      rw [hp, hq]
+      ring
+    rw [← e, ← geom_sum₂_mul p q m, mul_right_comm]
+    refine mul_le_mul_of_nonneg_right ?_ (by linarith)
+    refine (Finset.sum_le_card_nsmul _ _ (p ^ (m - 1)) fun i hi ↦ ?_).trans_eq
+      (by rw [Finset.card_range, nsmul_eq_mul])
+    have hi' := Finset.mem_range.1 hi
+    refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hq0 hqp _) (by positivity)).trans_eq ?_
+    rw [← pow_add]
+    congr 1
+    omega
+  have hpR : p ≤ (t + 2) * R := by
+    have h2 := le_mul_of_one_le_right ht hR
+    linarith
+  have h2 : p ^ (m - 1) ≤ (t + 2) ^ (m - 1) * R ^ (m - 1) := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ hp0.le hpR _
+  have h3 : 1 / R * (p ^ m + q ^ m) ≤ 2 * (t + 2) ^ m * R ^ (m - 1) := by
+    have h4 : q ^ m ≤ p ^ m := pow_le_pow_left₀ hq0 hqp m
+    have h5 : p ^ m ≤ (t + 2) ^ m * (R ^ (m - 1) * R) := by
+      rw [← pow_succ, Nat.sub_add_cancel hm, ← mul_pow]
+      exact pow_le_pow_left₀ hp0.le hpR _
+    rw [one_div, inv_mul_le_iff₀ hR0]
+    linarith
+  have h6 : c₀ * (p ^ m - q ^ m) ≤ c₀ * (m * (t + 2) * (t + 2) ^ (m - 1)) * R ^ (m - 1) := by
+    rw [mul_assoc c₀]
+    refine mul_le_mul_of_nonneg_left (hpow.trans ?_) hc₀
+    rw [mul_assoc (m * (t + 2) : ℝ)]
+    exact mul_le_mul_of_nonneg_left h2 (by positivity)
+  rw [add_mul]
+  exact add_le_add h6 h3
+
 omit [Nonempty M] in
 /-- The number of separated points in an annulus of width `t / L` (Remarks 7 and 8): for each `R`,
-if `L` is large, it
-is at most `C R^{m-1}`, with `C` independent of `R` and `L`. -/
-theorem exists_card_annulus_le (h : S.IsLocalized m) (hm : 1 ≤
-    m) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+if `L` is large, it is at most `C R^{m-1}`, with `C` independent of `R` and `L`. -/
+theorem exists_card_annulus_le (h : S.IsLocalized m) (hm : 1 ≤ m) {s t : ℝ} (hs : 0 < s)
+    (ht : 0 < t) :
     ∃ C : ℝ, 0 < C ∧ ∀ R : ℝ, 1 ≤ R → ∀ᶠ L : ℝ in atTop, ∀ (n : ℕ) (x : Fin n → M),
       (∀ i j, i ≠ j → s / L ≤ dist (x i) (x j)) → ∀ ξ : M,
         (Nat.card {j // x j ∈ Metric.ball ξ ((R + t) / L) ∧
@@ -512,7 +564,7 @@ theorem exists_card_annulus_le (h : S.IsLocalized m) (hm : 1 ≤
   set Ct := c₀ * (m * (t + 2) * (t + 2) ^ (m - 1)) + 2 * (t + 2) ^ m with hCt
   have : 0 < Ct := by positivity
   refine ⟨Ct / (c * τ ^ m), by positivity, fun R hR ↦ ?_⟩
-  have hR0 : 0 < R := by linarith
+  have : 0 < R := by linarith
   obtain ⟨r₀, hr₀, hV⟩ := hV (1 / R) (by positivity)
   set p := R + t + 1 with hp
   set q := R - 1 with hq
@@ -552,41 +604,8 @@ theorem exists_card_annulus_le (h : S.IsLocalized m) (hm : 1 ≤
   have hbig := (abs_le.1 (hV (p / L) (div_pos hp0 hL0) hpr ξ)).2
   rw [measureReal_sdiff (Metric.ball_subset_ball (div_le_div_of_nonneg_right hqp hL0.le))
     measurableSet_ball] at h1
-  have hpow : p ^ m - q ^ m ≤ m * (t + 2) * p ^ (m - 1) := by
-    have e : p - q = t + 2 := by
-      rw [hp, hq]
-      ring
-    rw [← e, ← geom_sum₂_mul p q m, mul_right_comm]
-    refine mul_le_mul_of_nonneg_right ?_ (by linarith)
-    refine (Finset.sum_le_card_nsmul _ _ (p ^ (m - 1)) fun i hi ↦ ?_).trans_eq
-      (by rw [Finset.card_range, nsmul_eq_mul])
-    have hi' := Finset.mem_range.1 hi
-    refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hq0 hqp _) (by positivity)).trans_eq ?_
-    rw [← pow_add]
-    congr 1
-    omega
-  have hpR : p ≤ (t + 2) * R := by
-    have h2 := le_mul_of_one_le_right ht.le hR
-    linarith
-  have hkey : c₀ * (p ^ m - q ^ m) + 1 / R * (p ^ m + q ^ m) ≤ Ct * R ^ (m - 1) := by
-    have h2 : p ^ (m - 1) ≤ (t + 2) ^ (m - 1) * R ^ (m - 1) := by
-      rw [← mul_pow]
-      exact pow_le_pow_left₀ hp0.le hpR _
-    have h3 : 1 / R * (p ^ m + q ^ m) ≤ 2 * (t + 2) ^ m * R ^ (m - 1) := by
-      have h4 : q ^ m ≤ p ^ m := pow_le_pow_left₀ hq0 hqp m
-      have h5 : p ^ m ≤ (t + 2) ^ m * (R ^ (m - 1) * R) := by
-        rw [← pow_succ, Nat.sub_add_cancel hm, ← mul_pow]
-        exact pow_le_pow_left₀ hp0.le hpR _
-      rw [one_div, inv_mul_le_iff₀ hR0]
-      linarith
-    have h6 : c₀ * (p ^ m - q ^ m) ≤
-        c₀ * (m * (t + 2) * (t + 2) ^ (m - 1)) * R ^ (m - 1) := by
-      rw [mul_assoc c₀]
-      refine mul_le_mul_of_nonneg_left (hpow.trans ?_) hc₀.le
-      rw [mul_assoc (m * (t + 2) : ℝ)]
-      exact mul_le_mul_of_nonneg_left h2 (by positivity)
-    rw [hCt, add_mul]
-    exact add_le_add h6 h3
+  have hkey := annulus_pow_le (m := m) hm hc₀.le ht.le hR
+  rw [← hp, ← hq, ← hCt] at hkey
   have h7 : ((Finset.univ.filter fun j ↦ x j ∈ Metric.ball ξ ((R + t) / L) ∧
       x j ∉ Metric.ball ξ (R / L)).card : ℝ) * (c * (τ / L) ^ m) ≤
       Ct * R ^ (m - 1) / L ^ m := by
@@ -607,11 +626,9 @@ end SpectralSystem.IsLocalized
 
 /-- Interpolation between `L¹` and `L^∞` (Riesz–Thorin) for an operator `v ↦ ∑_j a(·, j) v_j` with
 `∑_j |a(x, j)| ≤ A` and `∫ |a(·, j)| ≤ B`. The hypothesis `0 ≤ A` is needed if `X` is empty. -/
-theorem integral_sq_sum_le {X : Type*} [MeasurableSpace X] {ν : Measure X} {n : ℕ} {a : X →
-    Fin n → ℝ}
-    (ha : ∀ j, Integrable (fun x ↦ a x j) ν) {A B : ℝ} (hA0 : 0 ≤ A)
-    (hA : ∀ x, ∑ j, |a x j| ≤ A)
-    (hB : ∀ j, ∫ x, |a x j| ∂ν ≤ B) (v : Fin n → ℝ) :
+theorem integral_sq_sum_le {X : Type*} [MeasurableSpace X] {ν : Measure X} {n : ℕ}
+    {a : X → Fin n → ℝ} (ha : ∀ j, Integrable (fun x ↦ a x j) ν) {A B : ℝ} (hA0 : 0 ≤ A)
+    (hA : ∀ x, ∑ j, |a x j| ≤ A) (hB : ∀ j, ∫ x, |a x j| ∂ν ≤ B) (v : Fin n → ℝ) :
     ∫ x, (∑ j, a x j * v j) ^ 2 ∂ν ≤ A * B * ∑ j, v j ^ 2 := by
   have h1 : ∀ x, (∑ j, a x j * v j) ^ 2 ≤ A * ∑ j, |a x j| * v j ^ 2 := by
     intro x

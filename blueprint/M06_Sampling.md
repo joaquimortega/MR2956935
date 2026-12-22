@@ -9,3 +9,9 @@ Depends on: M04. The paper refers to [11, Theorem 4.7] for the proofs; these are
 5. `exists_isMZ_of_isDense`. Let `p : M → M`, `p(x)` = the point `z_j` with the least index `j` such that `d(x,z_j) < ε/L`; the cells `V_j = {x : p(x) = z_j \text{ through } j}` are Borel (finite Boolean combinations of open balls) and partition `M`. `μ(V_j) ≤ C(ε/L)^m ≤ C/L^m ≤ C'/k_L` for `ε ≤ 1`. By `exists_integral_osc_le`,
 `∫f² ≤ 2∫(f-f∘p)² + 2∫(f∘p)² ≤ 2Cε²∫f² + 2∑_jμ(V_j)f(z_j)²`. If `2Cε₀² ≤ 1/2`: `∫f² ≤ (C''/k_L)∑_jf(z_j)²`. `ε₀` depends only on `S`. The upper inequality is the hypothesis; the cardinal: 1.
 6. `theorem7`. `ε₀` of 5 (and `≤1`). `Z'` = maximal `ε/L`-separated subfamily. It is `2ε`-dense: if `d(ξ,z_j) ≤ r < ε/L` and `d(z_j,z_{p(j)}) ≤ r' < ε/L` with `r'` the maximum over the finite set of `j`, then `d ≤ r+r' < 2ε/L`. It is separated, so it satisfies (5), and 5 applies if `2ε ≤ ε₀`.
+
+## Implementation notes
+
+The maximal separated subfamilies of `theorem5` and `theorem7` come from
+`exists_maximal_separated_family`; the measurable choice of a near point in `exists_isMZ_of_isDense`
+is `exists_measurable_choice`. `ε ≤ ε₀` is not needed for the subfamily in `theorem7`.

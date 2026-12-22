@@ -12,3 +12,9 @@ Depends on: `Defs`, `System`.
 6. `transform_eq_sum`: exchange of a finite sum and the integral (`f` integrable, `φ_i` bounded).
 7. `transform_two_mul`: `λ_i ≤ L` gives `λ_i/(2L) ≤ 1/2 = 1 - 1/2`, so `β = 1` there; the terms with `L < λ_i ≤ 2L` have `coef f i = 0`.
 8. `K_le_kernel`, `kernel_le_K`, `K_mono`: compare the sums term by term, all terms are `≥ 0`; `β(λ_i/L) = 1` if `λ_i ≤ L(1-ε)`; `idx (L(1-ε)) ⊆ idx L` because `0 < ε` (`IsCutoff.pos`).
+
+## Implementation notes
+
+The cut-off is the one of item 1. `Basics` also holds the facts about `E_L` used by several later
+files: integrability of continuous functions on `M`, membership and continuity of the kernels,
+integrability of products, and `eq_zero_of_integral_sq_nonpos`.

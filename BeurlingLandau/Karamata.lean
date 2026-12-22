@@ -10,14 +10,13 @@ public import BeurlingLandau.Defs
 /-!
 # The Tauberian theorem of Karamata, uniformly in a parameter
 
-If `t^γ ∑ a_i(y) e^{-t x_i} → κ` as `t → 0`, uniformly in `y`, then `X^{-γ} ∑_{x_i ≤ X} a_i(y) → κ
-/ Γ(γ + 1)` as `X → ∞`,
-uniformly in `y`.
+If `t^γ ∑ a_i(y) e^{-t x_i} → κ` as `t → 0`, uniformly in `y`, then
+`X^{-γ} ∑_{x_i ≤ X} a_i(y) → κ / Γ(γ + 1)` as `X → ∞`, uniformly in `y`.
 
 ## Implementation notes
 
-The two continuous approximations of `u⁻¹ 1_{u ≥ 1/e}` are `(max u e⁻²)⁻¹` times a piecewise
-linear function of `u` (not of `log u`).
+The two continuous approximations of `u⁻¹ 1_{u ≥ 1/e}` are `(max u e⁻²)⁻¹` times a piecewise linear
+function of `u` (not of `log u`).
 -/
 
 @[expose] public section
@@ -27,6 +26,7 @@ open scoped ContDiff ENNReal Topology
 
 namespace BL
 
+/-- The integrand of `kSigma` is integrable for a bounded measurable `q`. -/
 private theorem integrableOn_gamma_mul {γ : ℝ} (hγ : 0 < γ) {q : ℝ → ℝ} (hq : Measurable q)
     {B : ℝ} (hB : ∀ u ∈ Set.Icc (0 : ℝ) 1, |q u| ≤ B) :
     IntegrableOn (fun u ↦ Real.exp (-u) * u ^ (γ - 1) * q (Real.exp (-u))) (Set.Ioi 0) := by
@@ -38,6 +38,7 @@ private theorem integrableOn_gamma_mul {γ : ℝ} (hγ : 0 < γ) {q : ℝ → �
       exact hB _ ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.2 (by linarith)⟩))
   exact h1
 
+/-- The series of `kNu` converges for `q` bounded on `[0, 1]`. -/
 private theorem summable_mul_comp {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i)
     (hx : ∀ i, 0 ≤ x i) {t : ℝ} (ht : 0 < t)
     (hsum : Summable fun i ↦ a i * Real.exp (-t * x i)) {q : ℝ → ℝ} {B : ℝ}
@@ -63,12 +64,14 @@ private def KGood {Y ι : Type*} (a : Y → ι → ℝ) (x : ι → ℝ) (κ γ 
   ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧
     ∀ t : ℝ, 0 < t → t < t₀ → ∀ y, |kNu (a y) x γ t q - kSigma κ γ q| ≤ η
 
+/-- A continuous function is bounded on `[0, 1]`. -/
 private theorem exists_bound_Icc {q : ℝ → ℝ} (hq : Continuous q) :
     ∃ B : ℝ, ∀ u ∈ Set.Icc (0 : ℝ) 1, |q u| ≤ B := by
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
     hq.continuousOn
   exact ⟨B, fun u hu ↦ by rw [← Real.norm_eq_abs]; exact hB u hu⟩
 
+/-- The series of `kNu` converges for continuous `q`. -/
 private theorem summable_mul_continuous {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i)
     (hx : ∀ i, 0 ≤ x i) {t : ℝ} (ht : 0 < t)
     (hsum : Summable fun i ↦ a i * Real.exp (-t * x i)) {q : ℝ → ℝ} (hq : Continuous q) :
@@ -76,12 +79,14 @@ private theorem summable_mul_continuous {ι : Type*} {a x : ι → ℝ} (ha : �
   obtain ⟨B, hB⟩ := exists_bound_Icc hq
   exact summable_mul_comp ha hx ht hsum hB
 
+/-- The integrand of `kSigma` is integrable for continuous `q`. -/
 private theorem integrableOn_gamma_continuous {γ : ℝ} (hγ : 0 < γ) {q : ℝ → ℝ}
     (hq : Continuous q) :
     IntegrableOn (fun u ↦ Real.exp (-u) * u ^ (γ - 1) * q (Real.exp (-u))) (Set.Ioi 0) := by
   obtain ⟨B, hB⟩ := exists_bound_Icc hq
   exact integrableOn_gamma_mul hγ hq.measurable hB
 
+/-- `kNu` is monotone in `q`. -/
 private theorem kNu_mono {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i) {γ t : ℝ} (ht : 0 < t)
     {p q : ℝ → ℝ} (hp : Summable fun i ↦ a i * Real.exp (-t * x i) * p (Real.exp (-t * x i)))
     (hq : Summable fun i ↦ a i * Real.exp (-t * x i) * q (Real.exp (-t * x i)))
@@ -90,6 +95,7 @@ private theorem kNu_mono {ι : Type*} {a x : ι → ℝ} (ha : ∀ i, 0 ≤ a i)
     (Real.rpow_nonneg ht.le _)
   exact mul_le_mul_of_nonneg_left (hpq _) (mul_nonneg (ha _) (Real.exp_pos _).le)
 
+/-- The limit of `kNu` for a monomial, from the hypothesis at the time `(k + 1) t`. -/
 private theorem kGood_monomial {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ} {κ γ : ℝ} (hγ : 0 < γ)
     (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
       |t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η)
@@ -141,6 +147,7 @@ private theorem kGood_monomial {Y ι : Type*} {a : Y → ι → ℝ} {x : ι →
   rw [mul_div_assoc', div_le_iff₀ hM]
   nlinarith
 
+/-- `KGood` is stable under sums of continuous functions. -/
 private theorem kGood_add {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ} {κ γ : ℝ}
     (ha : ∀ y i, 0 ≤ a y i) (hx : ∀ i, 0 ≤ x i)
     (hγ : 0 < γ)
@@ -166,6 +173,7 @@ private theorem kGood_add {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ}
   refine (abs_add_le _ _).trans ?_
   linarith
 
+/-- `KGood` holds for polynomials. -/
 private theorem kGood_polynomial {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ} {κ γ : ℝ}
     (ha : ∀ y i, 0 ≤ a y i) (hx : ∀ i, 0 ≤ x i)
     (hγ : 0 < γ)
@@ -181,6 +189,7 @@ private theorem kGood_polynomial {Y ι : Type*} {a : Y → ι → ℝ} {x : ι �
     simp only [Polynomial.eval_monomial]
     exact kGood_monomial hγ h n c
 
+/-- `KGood` holds for continuous functions, by the Weierstrass theorem. -/
 private theorem kGood_continuous {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ} {κ γ : ℝ}
     (ha : ∀ y i, 0 ≤ a y i) (hx : ∀ i, 0 ≤ x i)
     (hγ : 0 < γ) (hκ : 0 ≤ κ)
@@ -258,26 +267,93 @@ private theorem kGood_continuous {Y ι : Type*} {a : Y → ι → ℝ} {x : ι �
 /-- The function `u⁻¹ 1_{u ≥ 1/e}`, which turns `kNu` into a counting function. -/
 private noncomputable def kStep (u : ℝ) : ℝ := if Real.exp (-1) ≤ u then u⁻¹ else 0
 
-private theorem kGood_step {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ} {κ γ : ℝ}
-    (ha : ∀ y i, 0 ≤ a y i) (hx : ∀ i, 0 ≤ x i)
-    (hγ : 0 < γ) (hκ : 0 ≤ κ)
-    (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
-    (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
-      |t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η) : KGood a x κ γ kStep := by
+/-- `kStep` is bounded on `[0, 1]`. -/
+private theorem abs_kStep_le : ∀ u ∈ Set.Icc (0 : ℝ) 1, |kStep u| ≤ Real.exp 1 := by
+  intro u _
+  by_cases hu : Real.exp (-1) ≤ u
+  · have h0 : 0 < u := (Real.exp_pos _).trans_le hu
+    simp only [kStep, ite_eq_left hu, abs_of_pos (inv_pos.2 h0)]
+    rw [inv_le_comm₀ h0 (Real.exp_pos _), ← Real.exp_neg]
+    exact hu
+  · simp only [kStep, ite_eq_right hu, abs_zero, (Real.exp_pos _).le]
+
+/-- The function of `kStep` in the integral of `kSigma` is integrable. -/
+private theorem integrableOn_gamma_kStep {γ : ℝ} (hγ : 0 < γ) :
+    IntegrableOn (fun u ↦ Real.exp (-u) * u ^ (γ - 1) * kStep (Real.exp (-u))) (Set.Ioi 0) :=
+  integrableOn_gamma_mul hγ
+    (Measurable.ite (measurableSet_le measurable_const measurable_id) measurable_inv
+      measurable_const) abs_kStep_le
+
+/-- If `p` and `q` agree at `e^{-u}` for `u` outside `[1 - δ, 1 + δ]`, and differ by at most `e^u`
+inside, their limits `kSigma` differ by at most a constant times `δ`. -/
+private theorem kSigma_sub_le {κ γ δ : ℝ} (hγ : 0 < γ) (hκ : 0 ≤ κ) (hδ0 : 0 < δ)
+    (hδ2 : δ ≤ 1 / 2) {p q : ℝ → ℝ} (hp : Continuous p) (hq : Continuous q)
+    (hin : ∀ u ∈ Set.Icc (1 - δ) (1 + δ),
+      Real.exp (-u) * (q (Real.exp (-u)) - p (Real.exp (-u))) ≤ 1)
+    (hout : ∀ u ∉ Set.Icc (1 - δ) (1 + δ), q (Real.exp (-u)) = p (Real.exp (-u))) :
+    kSigma κ γ q - kSigma κ γ p ≤
+      κ / Real.Gamma γ * (2 * δ * max ((1 / 2 : ℝ) ^ (γ - 1)) ((3 / 2 : ℝ) ^ (γ - 1))) := by
+  have hΓ : 0 < Real.Gamma γ := Real.Gamma_pos_of_pos hγ
+  set M : ℝ := max ((1 / 2 : ℝ) ^ (γ - 1)) ((3 / 2 : ℝ) ^ (γ - 1))
+  set c₀ : ℝ := κ / Real.Gamma γ
+  have hc₀0 : 0 ≤ c₀ := div_nonneg hκ hΓ.le
+  have e : kSigma κ γ q - kSigma κ γ p = c₀ * ∫ u in Set.Ioi 0,
+      (Real.exp (-u) * u ^ (γ - 1) * q (Real.exp (-u))
+        - Real.exp (-u) * u ^ (γ - 1) * p (Real.exp (-u))) := by
+    simp only [kSigma, c₀]
+    rw [integral_sub (integrableOn_gamma_continuous hγ hq)
+      (integrableOn_gamma_continuous hγ hp), mul_sub]
+  have hb : ∫ u in Set.Ioi 0, (Real.exp (-u) * u ^ (γ - 1) * q (Real.exp (-u))
+        - Real.exp (-u) * u ^ (γ - 1) * p (Real.exp (-u)))
+      ≤ ∫ u in Set.Ioi (0 : ℝ), (Set.Icc (1 - δ) (1 + δ)).indicator (fun _ ↦ M) u := by
+    refine setIntegral_mono_on ((integrableOn_gamma_continuous hγ hq).sub
+      (integrableOn_gamma_continuous hγ hp))
+      ((integrable_indicator_iff measurableSet_Icc).2
+        (integrableOn_const measure_Icc_lt_top.ne)).integrableOn measurableSet_Ioi ?_
+    intro u (hu : 0 < u)
+    by_cases hmem : u ∈ Set.Icc (1 - δ) (1 + δ)
+    · rw [Set.indicator_of_mem hmem]
+      have hpow : u ^ (γ - 1) ≤ M := by
+        have h1 : (1 / 2 : ℝ) ≤ u := by linarith [hmem.1]
+        have h2 : u ≤ 3 / 2 := by linarith [hmem.2]
+        rcases le_total 0 (γ - 1) with hs | hs
+        · exact (Real.rpow_le_rpow hu.le h2 hs).trans (le_max_right _ _)
+        · exact (Real.rpow_le_rpow_of_nonpos (by norm_num) h1 hs).trans (le_max_left _ _)
+      have key : ∀ a b : ℝ, Real.exp (-u) * u ^ (γ - 1) * a - Real.exp (-u) * u ^ (γ - 1) * b
+          = u ^ (γ - 1) * (Real.exp (-u) * (a - b)) := fun a b ↦ by ring
+      rw [key]
+      exact (mul_le_of_le_one_right (Real.rpow_nonneg hu.le _) (hin u hmem)).trans hpow
+    · rw [Set.indicator_of_notMem hmem, hout u hmem, sub_self]
+  have hI : ∫ u in Set.Ioi (0 : ℝ), (Set.Icc (1 - δ) (1 + δ)).indicator (fun _ ↦ M) u
+      = 2 * δ * M := by
+    have hsub : Set.Icc (1 - δ) (1 + δ) ⊆ Set.Ioi 0 := fun u hu ↦
+      Set.mem_Ioi.2 (by linarith [hu.1])
+    rw [setIntegral_indicator measurableSet_Icc, Set.inter_eq_right.2 hsub, setIntegral_const,
+      Real.volume_real_Icc_of_le (by linarith), smul_eq_mul]
+    ring
+  rw [e]
+  exact mul_le_mul_of_nonneg_left (hb.trans_eq hI) hc₀0
+
+/-- Continuous functions below and above `kStep` whose limits `kSigma` differ by at most `ε`. -/
+private theorem exists_kStep_approx {κ γ : ℝ} (hγ : 0 < γ) (hκ : 0 ≤ κ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ hm hp : ℝ → ℝ, Continuous hm ∧ Continuous hp ∧ (∀ u, hm u ≤ kStep u) ∧
+      (∀ u, kStep u ≤ hp u) ∧ kSigma κ γ hm ≤ kSigma κ γ kStep ∧
+      kSigma κ γ kStep ≤ kSigma κ γ hp ∧ kSigma κ γ hp - kSigma κ γ hm ≤ ε := by
   have hΓ : 0 < Real.Gamma γ := Real.Gamma_pos_of_pos hγ
   set h₀ : ℝ → ℝ := kStep with hh₀
   unfold kStep at hh₀
-  intro ε hε
+  have h₀i : IntegrableOn (fun u ↦ Real.exp (-u) * u ^ (γ - 1) * h₀ (Real.exp (-u))) (Set.Ioi 0) :=
+    integrableOn_gamma_kStep hγ
   set M : ℝ := max ((1 / 2 : ℝ) ^ (γ - 1)) ((3 / 2 : ℝ) ^ (γ - 1))
   have : 0 < M := lt_max_of_lt_left (Real.rpow_pos_of_pos (by norm_num) _)
   set c₀ : ℝ := κ / Real.Gamma γ
   have hc₀0 : 0 ≤ c₀ := div_nonneg hκ hΓ.le
-  set δ : ℝ := min (1 / 2) (ε / 2 / (2 * c₀ * M + 1))
+  set δ : ℝ := min (1 / 2) (ε / (2 * c₀ * M + 1))
   have hD : 0 < 2 * c₀ * M + 1 := by positivity
-  have hδ0 : 0 < δ := lt_min (by norm_num) (div_pos (half_pos hε) hD)
+  have hδ0 : 0 < δ := lt_min (by norm_num) (div_pos hε hD)
   have hδ2 : δ ≤ 1 / 2 := min_le_left _ _
-  have hδε : c₀ * (2 * δ * M) ≤ ε / 2 := by
-    have h1 : δ * (2 * c₀ * M + 1) ≤ ε / 2 := by
+  have hδε : c₀ * (2 * δ * M) ≤ ε := by
+    have h1 : δ * (2 * c₀ * M + 1) ≤ ε := by
       rw [← le_div_iff₀ hD]; exact min_le_right _ _
     nlinarith
   set g : ℝ → ℝ := fun u ↦ (max u (Real.exp (-2)))⁻¹ with hg
@@ -323,18 +399,6 @@ private theorem kGood_step {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ
     · simp only [hh₀, hhp, ite_eq_left hu, hℓo _ _ u e1 hu, mul_one, hgh u hu, le_refl]
     · simp only [hh₀, ite_eq_right hu]
       exact mul_nonneg (hg0 _) (hℓ0 _ _ _)
-  have h₀m : Measurable h₀ :=
-    Measurable.ite (measurableSet_le measurable_const measurable_id) measurable_inv
-      measurable_const
-  have h₀b : ∀ u ∈ Set.Icc (0 : ℝ) 1, |h₀ u| ≤ Real.exp 1 := by
-    intro u _
-    by_cases hu : Real.exp (-1) ≤ u
-    · have h0 : 0 < u := (Real.exp_pos _).trans_le hu
-      simp only [hh₀, ite_eq_left hu, abs_of_pos (inv_pos.2 h0)]
-      rw [inv_le_comm₀ h0 (Real.exp_pos _), ← Real.exp_neg]
-      exact hu
-    · simp only [hh₀, ite_eq_right hu, abs_zero, (Real.exp_pos _).le]
-  have h₀i := integrableOn_gamma_mul hγ h₀m h₀b
   have hσmono : ∀ p q : ℝ → ℝ,
       IntegrableOn (fun u ↦ Real.exp (-u) * u ^ (γ - 1) * p (Real.exp (-u))) (Set.Ioi 0) →
       IntegrableOn (fun u ↦ Real.exp (-u) * u ^ (γ - 1) * q (Real.exp (-u))) (Set.Ioi 0) →
@@ -346,66 +410,41 @@ private theorem kGood_step {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ
       (mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg hu.le _))
   have hσm := hσmono hm h₀ (integrableOn_gamma_continuous hγ hmc) h₀i hle1
   have hσp := hσmono h₀ hp h₀i (integrableOn_gamma_continuous hγ hpc) hle2
-  have hdiff : kSigma κ γ hp - kSigma κ γ hm ≤ ε / 2 := by
-    have e : kSigma κ γ hp - kSigma κ γ hm = c₀ * ∫ u in Set.Ioi 0,
-        (Real.exp (-u) * u ^ (γ - 1) * hp (Real.exp (-u))
-          - Real.exp (-u) * u ^ (γ - 1) * hm (Real.exp (-u))) := by
-      simp only [kSigma, c₀]
-      rw [integral_sub (integrableOn_gamma_continuous hγ hpc)
-        (integrableOn_gamma_continuous hγ hmc), mul_sub]
-    have hb : ∫ u in Set.Ioi 0, (Real.exp (-u) * u ^ (γ - 1) * hp (Real.exp (-u))
-          - Real.exp (-u) * u ^ (γ - 1) * hm (Real.exp (-u)))
-        ≤ ∫ u in Set.Ioi (0 : ℝ), (Set.Icc (1 - δ) (1 + δ)).indicator (fun _ ↦ M) u := by
-      refine setIntegral_mono_on ((integrableOn_gamma_continuous hγ hpc).sub
-        (integrableOn_gamma_continuous hγ hmc))
-        ((integrable_indicator_iff measurableSet_Icc).2
-          (integrableOn_const measure_Icc_lt_top.ne)).integrableOn measurableSet_Ioi ?_
-      intro u (hu : 0 < u)
-      by_cases hmem : u ∈ Set.Icc (1 - δ) (1 + δ)
-      · rw [Set.indicator_of_mem hmem]
-        have hu2 : Real.exp (-2) ≤ Real.exp (-u) :=
-          Real.exp_le_exp.2 (by linarith [hmem.2])
-        have hgu : Real.exp (-u) * g (Real.exp (-u)) = 1 := by
-          simp only [hg, max_eq_left hu2]
-          exact mul_inv_cancel₀ (Real.exp_pos _).ne'
-        have hpow : u ^ (γ - 1) ≤ M := by
-          have h1 : (1 / 2 : ℝ) ≤ u := by linarith [hmem.1]
-          have h2 : u ≤ 3 / 2 := by linarith [hmem.2]
-          rcases le_total 0 (γ - 1) with hs | hs
-          · exact (Real.rpow_le_rpow hu.le h2 hs).trans (le_max_right _ _)
-          · exact (Real.rpow_le_rpow_of_nonpos (by norm_num) h1 hs).trans (le_max_left _ _)
-        have key : ∀ l : ℝ, Real.exp (-u) * u ^ (γ - 1) * (g (Real.exp (-u)) * l)
-            = u ^ (γ - 1) * l := by
-          intro l
-          linear_combination (u ^ (γ - 1) * l) * hgu
-        simp only [hhp, hhm, key, ← mul_sub]
-        refine le_trans (mul_le_of_le_one_right (Real.rpow_nonneg hu.le _) ?_) hpow
-        exact (sub_le_self _ (hℓ0 _ _ _)).trans (hℓ1 _ _ _)
-      · rw [Set.indicator_of_notMem hmem]
-        have hzero : hp (Real.exp (-u)) = hm (Real.exp (-u)) := by
-          rcases not_and_or.1 hmem with h1 | h1
-          · have h2 : Real.exp (-1 + δ) ≤ Real.exp (-u) :=
-              Real.exp_le_exp.2 (by linarith [not_le.1 h1])
-            simp only [hhp, hhm, hℓo _ _ _ e2 h2, hℓo _ _ _ e1 (e2.le.trans h2)]
-          · have h2 : Real.exp (-u) ≤ Real.exp (-1 - δ) :=
-              Real.exp_le_exp.2 (by linarith [not_le.1 h1])
-            simp only [hhp, hhm, hℓz _ _ _ e1 h2, hℓz _ _ _ e2 (h2.trans e1.le)]
-        rw [hzero, sub_self]
-    have hI : ∫ u in Set.Ioi (0 : ℝ), (Set.Icc (1 - δ) (1 + δ)).indicator (fun _ ↦ M) u
-        = 2 * δ * M := by
-      have hsub : Set.Icc (1 - δ) (1 + δ) ⊆ Set.Ioi 0 := fun u hu ↦
-        Set.mem_Ioi.2 (by linarith [hu.1])
-      rw [setIntegral_indicator measurableSet_Icc, Set.inter_eq_right.2 hsub, setIntegral_const,
-        Real.volume_real_Icc_of_le (by linarith), smul_eq_mul]
-      ring
-    rw [e]
-    exact (mul_le_mul_of_nonneg_left (hb.trans_eq hI) hc₀0).trans hδε
+  have hdiff : kSigma κ γ hp - kSigma κ γ hm ≤ ε := by
+    refine (kSigma_sub_le hγ hκ hδ0 hδ2 hmc hpc (fun u hmem ↦ ?_) fun u hmem ↦ ?_).trans hδε
+    · have hu2 : Real.exp (-2) ≤ Real.exp (-u) := Real.exp_le_exp.2 (by linarith [hmem.2])
+      have hgu : Real.exp (-u) * g (Real.exp (-u)) = 1 := by
+        simp only [hg, max_eq_left hu2]
+        exact mul_inv_cancel₀ (Real.exp_pos _).ne'
+      simp only [hhp, hhm, ← mul_sub]
+      rw [← mul_assoc, hgu, one_mul]
+      exact (sub_le_self _ (hℓ0 _ _ _)).trans (hℓ1 _ _ _)
+    · rcases not_and_or.1 hmem with h1 | h1
+      · have h2 : Real.exp (-1 + δ) ≤ Real.exp (-u) :=
+          Real.exp_le_exp.2 (by linarith [not_le.1 h1])
+        simp only [hhp, hhm, hℓo _ _ _ e2 h2, hℓo _ _ _ e1 (e2.le.trans h2)]
+      · have h2 : Real.exp (-u) ≤ Real.exp (-1 - δ) :=
+          Real.exp_le_exp.2 (by linarith [not_le.1 h1])
+        simp only [hhp, hhm, hℓz _ _ _ e1 h2, hℓz _ _ _ e2 (h2.trans e1.le)]
+  exact ⟨hm, hp, hmc, hpc, hle1, hle2, hσm, hσp, hdiff⟩
+
+/-- `KGood` holds for the discontinuous function `kStep`, by squeezing it between two continuous
+functions. -/
+private theorem kGood_step {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ} {κ γ : ℝ}
+    (ha : ∀ y i, 0 ≤ a y i) (hx : ∀ i, 0 ≤ x i)
+    (hγ : 0 < γ) (hκ : 0 ≤ κ)
+    (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
+    (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
+      |t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η) : KGood a x κ γ kStep := by
+  intro ε hε
+  obtain ⟨hm, hp, hmc, hpc, hle1, hle2, hσm, hσp, hdiff⟩ :=
+    exists_kStep_approx (κ := κ) hγ hκ (half_pos hε)
   obtain ⟨t₁, ht₁, H₁⟩ := kGood_continuous ha hx hγ hκ hsum h hmc (ε / 2) (half_pos hε)
   obtain ⟨t₂, ht₂, H₂⟩ := kGood_continuous ha hx hγ hκ hsum h hpc (ε / 2) (half_pos hε)
   refine ⟨min t₁ t₂, lt_min ht₁ ht₂, fun t ht htt y ↦ ?_⟩
   have a1 := abs_le.1 (H₁ t ht (htt.trans_le (min_le_left _ _)) y)
   have a2 := abs_le.1 (H₂ t ht (htt.trans_le (min_le_right _ _)) y)
-  have s0 := summable_mul_comp (ha y) hx ht (hsum y t ht) h₀b
+  have s0 := summable_mul_comp (ha y) hx ht (hsum y t ht) abs_kStep_le
   have b1 := kNu_mono (γ := γ) (ha y) ht
     (summable_mul_continuous (ha y) hx ht (hsum y t ht) hmc) s0 hle1
   have b2 := kNu_mono (γ := γ) (ha y) ht s0
@@ -413,12 +452,13 @@ private theorem kGood_step {Y ι : Type*} {a : Y → ι → ℝ} {x : ι → ℝ
   rw [abs_le]
   constructor <;> linarith [a1.1, a2.2]
 
-theorem karamata_uniform {Y ι : Type*} {a : Y → ι → ℝ} (ha : ∀ y i, 0 ≤ a y i) {x : ι →
-    ℝ} (hx : ∀ i, 0 ≤ x i)
-    (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ} (hγ : 0 < γ)
+/-- **Karamata's Tauberian theorem**, uniformly in a parameter `y`: if `t^γ ∑ a_i(y) e^{-t x_i} → κ`
+as `t → 0`, then `∑_{x_i ≤ X} a_i(y) = (κ / Γ(γ+1) + o(1)) X^γ`. -/
+theorem karamata_uniform {Y ι : Type*} {a : Y → ι → ℝ} (ha : ∀ y i, 0 ≤ a y i) {x : ι → ℝ}
+    (hx : ∀ i, 0 ≤ x i) (hfin : ∀ X : ℝ, {i | x i ≤ X}.Finite) {κ γ : ℝ} (hγ : 0 < γ)
     (hsum : ∀ y, ∀ t : ℝ, 0 < t → Summable fun i ↦ a y i * Real.exp (-t * x i))
     (h : ∀ η : ℝ, 0 < η → ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y,
-      |t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η) :
+        |t ^ γ * ∑' i, a y i * Real.exp (-t * x i) - κ| ≤ η) :
     ∀ η : ℝ, 0 < η → ∃ X₀ : ℝ, 0 < X₀ ∧ ∀ X : ℝ, X₀ ≤ X → ∀ y,
       |∑ i ∈ (hfin X).toFinset, a y i - κ / Real.Gamma (γ + 1) * X ^ γ| ≤ η * X ^ γ := by
   intro η hη

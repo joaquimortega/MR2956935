@@ -11,13 +11,12 @@ public import BeurlingLandau.PlancherelPolya
 # Marcinkiewicz–Zygmund families
 
 Section 3.2: a Marcinkiewicz–Zygmund family contains a uniformly separated one (Theorem 5),
-stability under small
-perturbations (Theorem 6), and very dense families (Theorem 7).
+stability under small perturbations (Theorem 6), and very dense families (Theorem 7).
 
 ## Implementation notes
 
-The separated subfamilies are maximal `ε/L`-separated sets of indices. In `theorem7` the
-hypothesis `ε ≤ ε₀` is not needed: the subfamily exists for every `ε > 0`.
+The separated subfamilies are maximal `ε/L`-separated sets of indices. In `theorem7` the hypothesis
+`ε ≤ ε₀` is not needed: the subfamily exists for every `ε > 0`.
 -/
 
 @[expose] public section
@@ -39,7 +38,6 @@ distance less than `r` of a point of the subset. -/
 private theorem exists_maximal_separated {n : ℕ} (x : Fin n → M) {r : ℝ} (hr : 0 < r) :
     ∃ J : Finset (Fin n), (∀ i ∈ J, ∀ j ∈ J, i ≠ j → r ≤ dist (x i) (x j)) ∧
       ∃ p : Fin n → Fin n, (∀ i, p i ∈ J) ∧ ∀ i, dist (x i) (x (p i)) < r := by
-  classical
   set T : Finset (Finset (Fin n)) := Finset.univ.powerset.filter
     fun J ↦ ∀ i ∈ J, ∀ j ∈ J, i ≠ j → r ≤ dist (x i) (x j) with hT
   have hne : T.Nonempty := ⟨∅, by simp [hT]⟩
@@ -70,6 +68,26 @@ private theorem exists_maximal_separated {n : ℕ} (x : Fin n → M) {r : ℝ} (
   choose p hpJ hp using hcov
   exact ⟨J, hJsep, p, hpJ, hp⟩
 
+omit [CompactSpace M] [Nonempty M] [MeasurableSpace M] [BorelSpace M] in
+/-- For all `L ≥ 1` at once: maximal `ε/L`-separated sets of indices of the generations of `Z`. -/
+private theorem exists_maximal_separated_family (Z : TriangularFamily M) {ε : ℝ} (hε : 0 < ε) :
+    ∃ J : (L : ℝ) → Finset (Fin (Z.card L)), ∀ L : ℝ, 1 ≤ L →
+      (∀ i ∈ J L, ∀ j ∈ J L, i ≠ j → ε / L ≤ dist (Z.pt L i) (Z.pt L j)) ∧
+      ∃ p : Fin (Z.card L) → Fin (Z.card L),
+        (∀ i, p i ∈ J L) ∧ ∀ i, dist (Z.pt L i) (Z.pt L (p i)) < ε / L := by
+  have hex : ∀ L : ℝ, ∃ J : Finset (Fin (Z.card L)), 1 ≤ L →
+      (∀ i ∈ J, ∀ j ∈ J, i ≠ j → ε / L ≤ dist (Z.pt L i) (Z.pt L j)) ∧
+      ∃ p : Fin (Z.card L) → Fin (Z.card L),
+        (∀ i, p i ∈ J) ∧ ∀ i, dist (Z.pt L i) (Z.pt L (p i)) < ε / L := by
+    intro L
+    by_cases hL : 1 ≤ L
+    · obtain ⟨J, hJ⟩ := exists_maximal_separated (Z.pt L)
+        (div_pos hε (lt_of_lt_of_le one_pos hL))
+      exact ⟨J, fun _ ↦ hJ⟩
+    · exact ⟨∅, fun h ↦ absurd h hL⟩
+  choose J hJ using hex
+  exact ⟨J, hJ⟩
+
 /-- The subfamily of `Z` given by a finite set of indices in each generation. -/
 private noncomputable def subfamily (Z : TriangularFamily M)
     (J : (L : ℝ) → Finset (Fin (Z.card L))) :
@@ -78,6 +96,7 @@ private noncomputable def subfamily (Z : TriangularFamily M)
   pt L j := Z.pt L ((J L).equivFin.symm j).val
 
 omit [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSpace M] [BorelSpace M] in
+/-- Sums over a subfamily are sums over its set of indices. -/
 private theorem sum_subfamily (Z : TriangularFamily M) (J : (L : ℝ) → Finset (Fin (Z.card L)))
     (L : ℝ) (g : M → ℝ) :
     ∑ j, g ((subfamily Z J).pt L j) = ∑ i ∈ J L, g (Z.pt L i) := by
@@ -85,11 +104,13 @@ private theorem sum_subfamily (Z : TriangularFamily M) (J : (L : ℝ) → Finset
   exact (J L).equivFin.symm.sum_comp fun i : J L ↦ g (Z.pt L i.val)
 
 omit [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSpace M] [BorelSpace M] in
+/-- `subfamily Z J` is a subfamily of `Z`. -/
 private theorem isSubfamily_subfamily (Z : TriangularFamily M)
     (J : (L : ℝ) → Finset (Fin (Z.card L))) : (subfamily Z J).IsSubfamily Z := fun L _ ↦
   ⟨(J L).equivFin.symm.toEmbedding.trans (Function.Embedding.subtype _), fun _ ↦ rfl⟩
 
 omit [CompactSpace M] [Nonempty M] [MeasurableSpace M] [BorelSpace M] in
+/-- A subfamily is separated if its sets of indices are. -/
 private theorem isSeparated_subfamily (Z : TriangularFamily M)
     (J : (L : ℝ) → Finset (Fin (Z.card L))) {r : ℝ}
     (h : ∀ L : ℝ, 1 ≤ L → ∀ i ∈ J L, ∀ j ∈ J L, i ≠ j → r / L ≤ dist (Z.pt L i) (Z.pt L j)) :
@@ -109,14 +130,7 @@ theorem finrank_le_card_of_le {L : ℝ} {n : ℕ} {x : Fin n → M} {C : ℝ}
     have h1 := hC f f.property
     simp only [h0, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
       Finset.sum_const_zero, mul_zero] at h1
-    have h2 : ∑ i ∈ S.idx L, S.coef f i ^ 2 = 0 := by
-      rw [← S.integral_sq_eq_sum f.property]
-      exact le_antisymm h1 (integral_nonneg fun y ↦ sq_nonneg _)
-    have h3 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _).1 h2
-    ext z
-    rw [S.eq_sum_coef f.property z, Finset.sum_eq_zero fun i hi ↦ ?_]
-    · rfl
-    · rw [pow_eq_zero_iff two_ne_zero |>.1 (h3 i hi), zero_mul]
+    exact Subtype.ext (S.eq_zero_of_integral_sq_nonpos f.property h1)
   simpa using LinearMap.finrank_le_finrank_of_injective hinj
 
 omit [Nonempty M] in
@@ -167,23 +181,10 @@ theorem theorem5 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsMZ μ S.
   have hε1 : ε ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
   have hεδ : ε ≤ δ := (min_le_left _ _).trans (min_le_left _ _)
   have hsmall : 2 * C * C2 * ε ^ 2 ≤ 1 / 2 := by
-    have h1 : ε ^ 2 ≤ 1 / (4 * C * C2) := by
-      have h2 := pow_le_pow_left₀ hε0.le (min_le_right (min δ 1) _) 2
-      rwa [Real.sq_sqrt (by positivity)] at h2
-    refine (mul_le_mul_of_nonneg_left h1 (by positivity)).trans_eq ?_
-    field_simp
-    ring
-  have hex : ∀ L : ℝ, ∃ J : Finset (Fin (Z.card L)), 1 ≤ L →
-      (∀ i ∈ J, ∀ j ∈ J, i ≠ j → ε / L ≤ dist (Z.pt L i) (Z.pt L j)) ∧
-      ∃ p : Fin (Z.card L) → Fin (Z.card L),
-        (∀ i, p i ∈ J) ∧ ∀ i, dist (Z.pt L i) (Z.pt L (p i)) < ε / L := by
-    intro L
-    by_cases hL : 1 ≤ L
-    · obtain ⟨J, hJ⟩ := exists_maximal_separated (Z.pt L)
-        (div_pos hε0 (lt_of_lt_of_le one_pos hL))
-      exact ⟨J, fun _ ↦ hJ⟩
-    · exact ⟨∅, fun h ↦ absurd h hL⟩
-  choose J hJ using hex
+    have h1 := mul_sq_le_of_le_sqrt (A := C * C2) (mul_pos hC hC2) hε0.le
+      (by rw [← mul_assoc]; exact min_le_right _ _)
+    linarith
+  obtain ⟨J, hJ⟩ := exists_maximal_separated_family Z hε0
   refine ⟨subfamily Z J, isSubfamily_subfamily Z J,
     ⟨ε, hε0, isSeparated_subfamily Z J fun L hL ↦ (hJ L hL).1⟩, ?_⟩
   refine isMZ_of_bounds hA (B := 4 * C * (N + 1)) (fun L hL f hf ↦ ?_) (fun L hL f hf ↦ ?_)
@@ -253,12 +254,9 @@ theorem theorem6 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsMZ μ S.
   refine ⟨ε₀, hε₀0, fun ε hε hεle z' hsep' hz' ↦ ?_⟩
   have hε1 : ε ≤ 1 := hεle.trans (min_le_left _ _)
   have hsmall : 2 * C * C2 * ε ^ 2 ≤ 1 / 2 := by
-    have h1 : ε ^ 2 ≤ 1 / (4 * C * C2) := by
-      have h2 := pow_le_pow_left₀ hε.le (hεle.trans (min_le_right _ _)) 2
-      rwa [Real.sq_sqrt (by positivity)] at h2
-    refine (mul_le_mul_of_nonneg_left h1 (by positivity)).trans_eq ?_
-    field_simp
-    ring
+    have h1 := mul_sq_le_of_le_sqrt (A := C * C2) (mul_pos hC hC2) hε.le
+      (by rw [← mul_assoc]; exact hεle.trans (min_le_right _ _))
+    linarith
   obtain ⟨s', hs', hsz'⟩ := hsep'
   obtain ⟨A, hA, hup⟩ := h.exists_sum_sq_le hs'
   refine isMZ_of_bounds hA (B := 4 * C) (fun L hL f hf ↦ hup L hL _ (z' L) (hsz' L hL) f hf)
@@ -290,6 +288,39 @@ theorem theorem6 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsMZ μ S.
   have h7 : 4 * C / k * T = 2 * (2 * C * T / k) := by ring
   linarith
 
+omit [CompactSpace M] [Nonempty M] in
+/-- If the balls `B(x_j, r)` cover `M`, the points of `M` can be distributed measurably among the
+indices `j`. -/
+private theorem exists_measurable_choice {n : ℕ} (x : Fin n → M) {r : ℝ}
+    (hcov : ∀ y, ∃ j, dist y (x j) < r) :
+    ∃ ι : M → Fin n, (∀ j, MeasurableSet (ι ⁻¹' {j})) ∧ (∀ y, dist y (x (ι y)) < r) ∧
+      ∀ j, ι ⁻¹' {j} ⊆ Metric.ball (x j) r := by
+  have hcov' : ∀ y, (Finset.univ.filter fun j ↦ dist y (x j) < r).Nonempty := by
+    intro y
+    obtain ⟨j, hj⟩ := hcov y
+    exact ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ _, hj⟩⟩
+  -- the least index `ι y` of a point close to `y`
+  set ι : M → Fin n := fun y ↦ (Finset.univ.filter fun j ↦ dist y (x j) < r).min' (hcov' y)
+  have hιd : ∀ y, dist y (x (ι y)) < r := fun y ↦
+    (Finset.mem_filter.1 (Finset.min'_mem _ (hcov' y))).2
+  have hfiber : ∀ j, ι ⁻¹' {j} = Metric.ball (x j) r \
+      ⋃ i ∈ Finset.univ.filter (· < j), Metric.ball (x i) r := by
+    intro j
+    ext y
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_sdiff, Metric.mem_ball,
+      Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, exists_prop, not_exists,
+      not_and]
+    constructor
+    · rintro rfl
+      refine ⟨hιd y, fun i hi hd ↦ ?_⟩
+      exact (Finset.min'_le _ i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hd⟩)).not_gt hi
+    · rintro ⟨hj, hlt⟩
+      refine le_antisymm (Finset.min'_le _ j (Finset.mem_filter.2 ⟨Finset.mem_univ _, hj⟩))
+        (not_lt.1 fun hcon ↦ hlt _ hcon (hιd y))
+  refine ⟨ι, fun j ↦ ?_, hιd, fun j ↦ (hfiber j).trans_subset Set.sdiff_subset⟩
+  rw [hfiber]
+  exact measurableSet_ball.diff (Finset.measurableSet_biUnion _ fun _ _ ↦ measurableSet_ball)
+
 /-- A dense family with the upper inequality is a Marcinkiewicz–Zygmund family. -/
 theorem exists_isMZ_of_isDense (h : S.IsLocalized m) :
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∀ Z : TriangularFamily M, Z.IsDense ε →
@@ -302,44 +333,16 @@ theorem exists_isMZ_of_isDense (h : S.IsLocalized m) :
   refine ⟨ε₀, hε₀0, fun ε hε hεle Z hdense ⟨A, hA, hup⟩ ↦ ?_⟩
   have hε1 : ε ≤ 1 := hεle.trans (min_le_left _ _)
   have hsmall : 2 * C3 * ε ^ 2 ≤ 1 / 2 := by
-    have h1 : ε ^ 2 ≤ 1 / (4 * C3) := by
-      have h2 := pow_le_pow_left₀ hε.le (hεle.trans (min_le_right _ _)) 2
-      rwa [Real.sq_sqrt (by positivity)] at h2
-    refine (mul_le_mul_of_nonneg_left h1 (by positivity)).trans_eq ?_
-    field_simp
-    ring
+    have h1 := mul_sq_le_of_le_sqrt hC3 hε.le (hεle.trans (min_le_right _ _))
+    linarith
   refine isMZ_of_bounds hA (B := 4 * (Cv * Ck)) hup (fun L hL f hf ↦ ?_)
   have hL0 : 0 < L := lt_of_lt_of_le one_pos hL
   have hLm : 0 < L ^ m := pow_pos hL0 m
   have hkpos : 0 < (finrank ℝ (S.E L) : ℝ) := lt_of_lt_of_le (mul_pos hc hLm) (hk L hL).1
   obtain ⟨r, hr, hcov⟩ := hdense L hL
-  have hcov' : ∀ x, (Finset.univ.filter fun j ↦ dist x (Z.pt L j) < ε / L).Nonempty := by
-    intro x
+  obtain ⟨ι, hmeas, hιd, hfiber⟩ := exists_measurable_choice (Z.pt L) (r := ε / L) fun x ↦ by
     obtain ⟨j, hj⟩ := hcov x
-    exact ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ _, hj.trans_lt hr⟩⟩
-  -- the point `p x = z_(ι x)`, with the least index `ι x` close to `x`
-  set ι : M → Fin (Z.card L) := fun x ↦ (Finset.univ.filter
-    fun j ↦ dist x (Z.pt L j) < ε / L).min' (hcov' x)
-  have hιd : ∀ x, dist x (Z.pt L (ι x)) < ε / L := fun x ↦
-    (Finset.mem_filter.1 (Finset.min'_mem _ (hcov' x))).2
-  have hfiber : ∀ j, ι ⁻¹' {j} = Metric.ball (Z.pt L j) (ε / L) \
-      ⋃ i ∈ Finset.univ.filter (· < j), Metric.ball (Z.pt L i) (ε / L) := by
-    intro j
-    ext x
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_sdiff, Metric.mem_ball,
-      Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, exists_prop, not_exists,
-      not_and]
-    constructor
-    · rintro rfl
-      refine ⟨hιd x, fun i hi hd ↦ ?_⟩
-      exact (Finset.min'_le _ i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hd⟩)).not_gt hi
-    · rintro ⟨hj, hlt⟩
-      refine le_antisymm (Finset.min'_le _ j (Finset.mem_filter.2 ⟨Finset.mem_univ _, hj⟩))
-        (not_lt.1 fun hcon ↦ hlt _ hcon (hιd x))
-  have hmeas : ∀ j, MeasurableSet (ι ⁻¹' {j}) := fun j ↦ by
-    rw [hfiber]
-    exact measurableSet_ball.diff
-      (Finset.measurableSet_biUnion _ fun _ _ ↦ measurableSet_ball)
+    exact ⟨j, hj.trans_lt hr⟩
   have hιm : Measurable ι := measurable_to_countable' hmeas
   set p : M → M := fun x ↦ Z.pt L (ι x)
   have hpm : Measurable p := (measurable_of_finite (Z.pt L)).comp hιm
@@ -363,9 +366,8 @@ theorem exists_isMZ_of_isDense (h : S.IsLocalized m) :
     refine Finset.sum_le_sum fun j _ ↦ ?_
     rw [integral_indicator_const _ (hmeas j), smul_eq_mul]
     refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-    have h2 : μ.real (ι ⁻¹' {j}) ≤ Cv * (ε / L) ^ m := by
-      rw [hfiber]
-      exact (measureReal_mono Set.sdiff_subset).trans (hvol _ (div_pos hε hL0) _)
+    have h2 : μ.real (ι ⁻¹' {j}) ≤ Cv * (ε / L) ^ m :=
+      (measureReal_mono (hfiber j)).trans (hvol _ (div_pos hε hL0) _)
     refine h2.trans ?_
     have h3 : (ε / L) ^ m ≤ 1 / L ^ m := by
       rw [div_pow]
@@ -400,26 +402,15 @@ theorem exists_isMZ_of_isDense (h : S.IsLocalized m) :
   linarith
 
 /-- **Theorem 7.** An `ε`-dense family with `ε ≤ ε₀` has a uniformly separated subfamily that is
-`2ε`-dense, and this
-subfamily is a Marcinkiewicz–Zygmund family if `2ε ≤ ε₀`. (`ε̃ = 2ε` in the paper.) -/
+`2ε`-dense, and this subfamily is a Marcinkiewicz–Zygmund family if `2ε ≤ ε₀`. (`ε̃ = 2ε` in the
+paper.) -/
 theorem theorem7 (h : S.IsLocalized m) :
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∀ Z : TriangularFamily M, Z.IsDense ε →
       ∃ Z' : TriangularFamily M, Z'.IsSubfamily Z ∧ Z'.UniformlySeparated ∧ Z'.IsDense (2 * ε) ∧
         (2 * ε ≤ ε₀ → IsMZ μ S.E Z') := by
-  classical
   obtain ⟨ε₀, hε₀, hMZ⟩ := h.exists_isMZ_of_isDense
   refine ⟨ε₀, hε₀, fun ε hε _ Z hdense ↦ ?_⟩
-  have hex : ∀ L : ℝ, ∃ J : Finset (Fin (Z.card L)), 1 ≤ L →
-      (∀ i ∈ J, ∀ j ∈ J, i ≠ j → ε / L ≤ dist (Z.pt L i) (Z.pt L j)) ∧
-      ∃ p : Fin (Z.card L) → Fin (Z.card L),
-        (∀ i, p i ∈ J) ∧ ∀ i, dist (Z.pt L i) (Z.pt L (p i)) < ε / L := by
-    intro L
-    by_cases hL : 1 ≤ L
-    · obtain ⟨J, hJ⟩ := exists_maximal_separated (Z.pt L)
-        (div_pos hε (lt_of_lt_of_le one_pos hL))
-      exact ⟨J, fun _ ↦ hJ⟩
-    · exact ⟨∅, fun h ↦ absurd h hL⟩
-  choose J hJ using hex
+  obtain ⟨J, hJ⟩ := exists_maximal_separated_family Z hε
   have hsep : (subfamily Z J).IsSeparated ε :=
     isSeparated_subfamily Z J fun L hL ↦ (hJ L hL).1
   have hd : (subfamily Z J).IsDense (2 * ε) := by

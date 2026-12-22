@@ -23,3 +23,9 @@ The sums over `i` are `tsum`s of nonnegative terms dominated by `C a_ie^{-tx_i}`
 **M13, `karamata_uniform`: garbled chain of inequalities.** Replace the line `σ(h)-2η ≤ ν(h_δ^-)-… ≤ ν(h)` by
 `σ(h)-2η ≤ σ(h_δ^-)-η ≤ ν(h_δ^-) ≤ ν(h) ≤ ν(h_δ^+) ≤ σ(h_δ^+)+η ≤ σ(h)+2η`,
 and define the functions: `h_δ^± = u^{-1}ℓ^±(u)`, `ℓ^-` continuous, `0` for `u ≤ e^{-1}`, `1` for `u ≥ e^{-1+δ}`; `ℓ^+` continuous, `0` for `u ≤ e^{-1-δ}`, `1` for `u ≥ e^{-1}`. The rest is right: `σ(u^k) = κ(k+1)^{-γ}`, `σ(h) = κ/Γ(γ+1)`, `e^{-tx} ≥ e^{-1} ⟺ x ≤ 1/t`.
+
+## Implementation notes
+
+In `karamata_uniform` the two continuous functions are `(max u e⁻²)⁻¹` times ramps that are linear
+in `u` (not in `log u`); see `exists_kStep_approx` and `kSigma_sub_le`. The tail sum of
+`exists_sum_weight_le` uses Mathlib's `sum_Ioo_inv_sq_le`.

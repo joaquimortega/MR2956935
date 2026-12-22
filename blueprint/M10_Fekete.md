@@ -12,3 +12,9 @@ Lower inequality for `ℓ ≥ 1`. For `f∈E_L`, `z∈M`: `w ↦ f(w)p(z,w) ∈ 
 Lower inequality for `ℓ<1`, i.e. `1 ≤ L < 1/ε'`: `f ∈ E_L ⊂ E_{L_ε}`, `f = ∑f(z_j)l_j`, `f² ≤ n∑f(z_j)²`, and `n ≤ k_{(1+ε)/ε'}`, `k_L ≤ k_{1/ε'}`: constants.
 6. `theorem10`. `L_{-ε} = (1-ε)L`. `ε' = min(ε/C,1/2)`. For `(1-ε)L ≥ 1` and `ℓ = ε'(1-ε)L ≥ 1`: `E_{(1-ε)L}·E_ℓ ⊂ E_{(1-ε)L(1+Cε')} ⊂ E_L` as `(1-ε)(1+ε) ≤ 1`. `R[v](z) = ∑_jv_jp(z_j,z)l_j(z)`: **with `p(z_j,z)`, normalized at `z_j`**; the paper writes `p(z,z_j)`, whose denominator depends on `z`, and then `R[v]` need not be in `E_L`.
 `R[v](z_k) = v_kp(z_k,z_k) = v_k`. Norm as in 5. The remaining `L` are in the bounded interval `[1,1/(ε'(1-ε))]`: `f = ∑v_jl_j ∈ E_{(1-ε)L} ⊂ E_L`, `∫f² ≤ μ(M)n∑v_j²`. `m_L = k_{(1-ε)L} ≤ k_L`. The points are separated: apply 3's argument for `L ≥ 1-ε`; `exists_bernstein` is for `L ≥ 1`, but the separation is only used when `(1-ε)L ≥ 1`.
+
+## Implementation notes
+
+`IsFekete.finrank_eq` gives `n = k_L`. The small degrees of Theorems 9 and 10 share
+`integral_sq_sum_mul_le`, and the choice of `ε'` is `exists_small_degree`. The separation of Fekete
+points does not need `[Nonempty M]`.

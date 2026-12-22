@@ -11,8 +11,13 @@ public import BeurlingLandau.System
 # Fourier representation of the multipliers
 
 A multiplier `H` is written as `Φ₀(x)² ∫ g(t) cos (t x) dt`, where `Φ₀` is the Fourier transform of
-an even smooth function
-supported in `[-1, 1]` (so that `Φ₀(√Δ / L)` has propagation of order `1/L`) and `g` decays fast.
+an even smooth function supported in `[-1, 1]` (so that `Φ₀(√Δ / L)` has propagation of order `1/L`)
+and `g` decays fast.
+
+## Implementation notes
+
+The smoothness, the decay and the inversion formula of the cosine transform all come from the
+Fourier transform of a Schwartz function (`cosTransform`).
 -/
 
 @[expose] public section
@@ -32,8 +37,37 @@ structure IsLocalizer (η Φ : ℝ → ℝ) : Prop where
   contDiff : ContDiff ℝ ∞ Φ
   decay : ∀ N : ℕ, ∃ C : ℝ, 0 < C ∧ ∀ x, |Φ x| ≤ C / (1 + |x|) ^ N
 
-/-- The cosine transform of a smooth function with compact support is smooth and decays fast;
-if the function is even, it is recovered from its transform. -/
+/-- The real part of a rescaled Schwartz function decays fast. -/
+private theorem exists_decay_schwartz_re (F : SchwartzMap ℝ ℂ) (N : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ x, |(F (x / (2 * Real.pi))).re| ≤ C / (1 + |x|) ^ N := by
+  have hpi : (1 : ℝ) ≤ 2 * Real.pi := by
+    have := Real.pi_gt_three
+    linarith
+  have hpi0 : (0 : ℝ) < 2 * Real.pi := by positivity
+  set D : ℝ := 2 ^ N * ((Finset.Iic (N, 0)).sup fun m ↦ SchwartzMap.seminorm ℝ m.1 m.2) F
+  have : 0 ≤ D := mul_nonneg (by positivity) (apply_nonneg _ _)
+  refine ⟨(2 * Real.pi) ^ N * D + 1, by positivity, fun x ↦ ?_⟩
+  set y : ℝ := x / (2 * Real.pi) with hy
+  have h1 : (1 + ‖y‖) ^ N * ‖F y‖ ≤ D := by
+    have := SchwartzMap.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (N, 0)) (k := N) (n := 0)
+      le_rfl le_rfl F y
+    simpa only [norm_iteratedFDeriv_zero] using this
+  have h2 : 1 + |x| ≤ 2 * Real.pi * (1 + ‖y‖) := by
+    have : 2 * Real.pi * ‖y‖ = |x| := by
+      rw [hy, Real.norm_eq_abs, abs_div, abs_of_pos hpi0]
+      field_simp
+    linarith
+  have h3 : |(F y).re| ≤ ‖F y‖ := Complex.abs_re_le_norm _
+  rw [le_div_iff₀ (by positivity)]
+  calc |(F y).re| * (1 + |x|) ^ N
+      ≤ ‖F y‖ * (2 * Real.pi * (1 + ‖y‖)) ^ N :=
+        mul_le_mul h3 (pow_le_pow_left₀ (by positivity) h2 _) (by positivity) (norm_nonneg _)
+    _ = (2 * Real.pi) ^ N * ((1 + ‖y‖) ^ N * ‖F y‖) := by rw [mul_pow]; ring
+    _ ≤ (2 * Real.pi) ^ N * D := mul_le_mul_of_nonneg_left h1 (by positivity)
+    _ ≤ (2 * Real.pi) ^ N * D + 1 := by linarith
+
+/-- The cosine transform of a smooth function with compact support is smooth and decays fast; if the
+function is even, it is recovered from its transform. -/
 private theorem cosTransform {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) :
     ContDiff ℝ ∞ (fun x ↦ ∫ t, g t * Real.cos (t * x)) ∧
     (∀ N : ℕ, ∃ C : ℝ, 0 < C ∧ ∀ x, |∫ t, g t * Real.cos (t * x)| ≤ C / (1 + |x|) ^ N) ∧
@@ -61,38 +95,14 @@ private theorem cosTransform {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (hc : H
     have : -2 * Real.pi * v * (x / (2 * Real.pi)) = -(v * x) := by
       field_simp
     rw [this, Real.cos_neg, mul_comm]
-  have hpi : (1 : ℝ) ≤ 2 * Real.pi := by
-    have := Real.pi_gt_three
-    linarith
   have hpi0 : (0 : ℝ) < 2 * Real.pi := by positivity
   refine ⟨?_, ?_, ?_⟩
   · have h1 : ContDiff ℝ ∞ (fun x : ℝ ↦ (F (x / (2 * Real.pi))).re) :=
       Complex.reCLM.contDiff.comp (F.smooth'.comp (contDiff_id.div_const _))
     simpa only [hre] using h1
   · intro N
-    set D : ℝ := 2 ^ N * ((Finset.Iic (N, 0)).sup fun m ↦ SchwartzMap.seminorm ℝ m.1 m.2) F
-    have : 0 ≤ D := mul_nonneg (by positivity) (apply_nonneg _ _)
-    refine ⟨(2 * Real.pi) ^ N * D + 1, by positivity, fun x ↦ ?_⟩
-    set y : ℝ := x / (2 * Real.pi) with hy
-    have h1 : (1 + ‖y‖) ^ N * ‖F y‖ ≤ D := by
-      have := SchwartzMap.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (N, 0)) (k := N) (n := 0)
-        le_rfl le_rfl F y
-      simpa only [norm_iteratedFDeriv_zero] using this
-    have h2 : 1 + |x| ≤ 2 * Real.pi * (1 + ‖y‖) := by
-      have : 2 * Real.pi * ‖y‖ = |x| := by
-        rw [hy, Real.norm_eq_abs, abs_div, abs_of_pos hpi0]
-        field_simp
-      linarith
-    have h3 : |∫ t, g t * Real.cos (t * x)| ≤ ‖F y‖ := by
-      rw [hre]
-      exact Complex.abs_re_le_norm _
-    rw [le_div_iff₀ (by positivity)]
-    calc |∫ t, g t * Real.cos (t * x)| * (1 + |x|) ^ N
-        ≤ ‖F y‖ * (2 * Real.pi * (1 + ‖y‖)) ^ N :=
-          mul_le_mul h3 (pow_le_pow_left₀ (by positivity) h2 _) (by positivity) (norm_nonneg _)
-      _ = (2 * Real.pi) ^ N * ((1 + ‖y‖) ^ N * ‖F y‖) := by rw [mul_pow]; ring
-      _ ≤ (2 * Real.pi) ^ N * D := mul_le_mul_of_nonneg_left h1 (by positivity)
-      _ ≤ (2 * Real.pi) ^ N * D + 1 := by linarith
+    obtain ⟨C, hC, h⟩ := exists_decay_schwartz_re F N
+    exact ⟨C, hC, fun x ↦ by rw [hre]; exact h x⟩
   · intro heven x
     have hFr : ∀ ξ : ℝ, F ξ = ((∫ s, g s * Real.cos (s * (2 * Real.pi * ξ)) : ℝ) : ℂ) := by
       intro ξ
@@ -142,6 +152,7 @@ private theorem cosTransform {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (hc : H
     rw [h2, Measure.integral_comp_mul_left (fun t ↦ T t * Real.cos (t * x)) (2 * Real.pi),
       abs_of_pos (inv_pos.2 hpi0), smul_eq_mul]
 
+/-- Localizers exist: the cosine transform of an even bump function. -/
 theorem exists_isLocalizer : ∃ η Φ, IsLocalizer η Φ := by
   let b : ContDiffBump (0 : ℝ) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
   have hb : ContDiff ℝ ∞ b := b.contDiff
@@ -175,8 +186,8 @@ theorem exists_isLocalizer : ∃ η Φ, IsLocalizer η Φ := by
     simp only [mul_neg, Real.cos_neg]
 
 /-- The representation of a multiplier. -/
-theorem IsMultiplier.exists_fourier {H : ℝ → ℝ} (hH : IsMultiplier H) {η Φ : ℝ →
-    ℝ} (hΦ : IsLocalizer η Φ) :
+theorem IsMultiplier.exists_fourier {H : ℝ → ℝ} (hH : IsMultiplier H) {η Φ : ℝ → ℝ}
+    (hΦ : IsLocalizer η Φ) :
     ∃ g : ℝ → ℝ, Continuous g ∧ (∀ N : ℕ, ∃ C : ℝ, 0 < C ∧ ∀ t, |g t| ≤ C / (1 + |t|) ^ N) ∧
       ∀ x, H x = Φ x ^ 2 * ∫ t, g t * Real.cos (t * x) := by
   set G : ℝ → ℝ := fun x ↦ H x / Φ x ^ 2 with hG

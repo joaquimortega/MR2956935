@@ -15,3 +15,9 @@ For `Λ≥1`: `∑_{λ_i≤Λ}c_i(u_n^z)² ≤ CΛ^m`: by Jensen it is `≤` the
 
 ## Added after the review (follow this where it differs from the text above)
 **M14.5–6, `kernel_decay`, `kernel_lipschitz`: constants.** With `ρ = 2c/L+2/n` the inner sum vanishes for `|t| < Ld/c-4-4L/(nc)`, so `-5` is right for `n` large. In step 6 the first support has radius `ρ+1/L`, so the threshold is `Ld/c-5-1/c`. Write there "`|t| ≥ Ld(z,w)/c-5-1/c`; if `Ld(z,w) ≤ 10c+2`, the trivial bound". For `Ld > 10c+2` the threshold is at least `Ld/(2c)`.
+
+## Implementation notes
+
+The coefficients of the normalised indicators are bounded by testing against `E_Λ`, not by Jensen.
+The times are cut at `L d(z, w) / c - 5 - 2 / c` in both estimates, with no separate case for small
+`L d(z, w)`. The common Fourier data are `exists_fourier_tail`.

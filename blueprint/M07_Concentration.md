@@ -16,3 +16,9 @@ Let `n = ⌈R⌉`; for `0 ≤ k < n`, `Σ_k = {z : k < ρ(z) ≤ k+1} = B(ξ,(R-
 10. `trace_lower` (9): `tr T ≥ ∫_AK_{L(1-ε)}(z,z) ≥ (κ-η')(1-ε)^mL^mμ(A)`, `k_L ≤ (κ+η')μ(M)L^m`; `(κ-η')/(κ+η') → 1`. `trace_upper` (10), (11): `tr T_{L(1+ρ)} ≤ ∫_AK_{L(1+ρ)} ≤ (κ+η')(1+ρ)^mL^mμ(A)`, `k_L ≥ (κ-η')μ(M)L^m`.
 11. `proposition3`. First `ρ=0`: 5; `K_L-K_{L(1-ε)} ≤ κL^m(1-(1-ε)^m) + 2η'L^m`, integrated over `A`: `≤ C(1-(1-ε)^m)R^m + Cη'R^m`; take `η' = 1/R`. With 6 for `H = β²`: `C₁ = Cκ`, `C₂` depends on `ε`. For `ρ>0`: `B(ξ,R/L) = B(ξ,R'/L')` with `L' = L(1+ρ)`, `R' = R(1+ρ)`; apply the first case; `R'^m = (1+ρ)^mR^m`, and `(1+ρ)^{m-1}`
 goes into `C₂` (that depends on `ρ` too).
+
+## Implementation notes
+
+Both versions of Lemma 5 come from `lemma5_core`, which uses
+`exists_setIntegral_kernel_sq_le` for the inner integral and `sum_Ico_one_div_succ_sq_le` for the sum
+over the annuli.

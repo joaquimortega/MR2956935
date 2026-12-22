@@ -11,15 +11,13 @@ public import Mathlib
 # Linear algebra: counting eigenvalues
 
 Comparison of dimensions with the number of large eigenvalues of a symmetric matrix (the
-Weyl–Courant lemma in the
-form used in Lemmas 3 and 4), and the two inequalities between the number of large eigenvalues, the
-trace and the
-trace of the square in the proof of Theorem 8.
+Weyl–Courant lemma in the form used in Lemmas 3 and 4), and the two inequalities between the number
+of large eigenvalues, the trace and the trace of the square in the proof of Theorem 8.
 
 ## Implementation notes
 
-Everything is computed in the coordinates of `hA.eigenvectorBasis`.
-`finrank_le_card_eigenvalues_ge` contains the proof of the Weyl–Courant lemma that the paper quotes.
+Everything is computed in the coordinates of `hA.eigenvectorBasis`. `finrank_le_card_eigenvalues_ge`
+contains the proof of the Weyl–Courant lemma that the paper quotes.
 -/
 
 @[expose] public section
@@ -56,6 +54,7 @@ private theorem dotProduct_sum_eigenvectors (hA : A.IsHermitian) {κ : Type*} [F
   rw [hAv, key]
   exact Finset.sum_congr rfl fun k _ ↦ by ring
 
+/-- Eigenvectors with different indices span a space of the expected dimension. -/
 private theorem finrank_span_eigenvectors (hA : A.IsHermitian) (p : n → Prop) [DecidablePred p] :
     finrank ℝ (Submodule.span ℝ (Set.range fun i : {i // p i} ↦ ⇑(hA.eigenvectorBasis i.val))) =
       Fintype.card {i // p i} := by
@@ -67,6 +66,7 @@ private theorem finrank_span_eigenvectors (hA : A.IsHermitian) (p : n → Prop) 
     (Finset.mem_univ _)
   exact pow_eq_zero_iff two_ne_zero |>.1 this
 
+/-- A nonpositive sum `∑ w_k c_k²` with positive weights forces `c = 0`. -/
 private theorem eq_zero_of_sum_mul_sq_nonpos {κ : Type*} [Fintype κ] {w c : κ → ℝ}
     (hw : ∀ k, 0 < w k) (h : ∑ k, w k * c k ^ 2 ≤ 0) : c = 0 := by
   have h0 : ∀ k ∈ Finset.univ, 0 ≤ w k * c k ^ 2 := fun k _ ↦
@@ -76,9 +76,11 @@ private theorem eq_zero_of_sum_mul_sq_nonpos {κ : Type*} [Fintype κ] {w c : κ
     (Finset.mem_univ _)
   exact pow_eq_zero_iff two_ne_zero |>.1 ((mul_eq_zero.1 this).resolve_left (hw k).ne')
 
+/-- The trace of a symmetric matrix is the sum of its eigenvalues. -/
 private theorem trace_eq_sum (hA : A.IsHermitian) : A.trace = ∑ i, hA.eigenvalues i := by
   simpa using hA.trace_eq_sum_eigenvalues
 
+/-- The trace of the square is the sum of the squared eigenvalues. -/
 private theorem trace_mul_self_eq_sum (hA : A.IsHermitian) :
     (A * A).trace = ∑ i, hA.eigenvalues i ^ 2 := by
   conv_lhs => rw [hA.spectral_theorem]
@@ -87,6 +89,7 @@ private theorem trace_mul_self_eq_sum (hA : A.IsHermitian) :
   simp [sq]
 
 omit [DecidableEq n] in
+/-- A cardinality written as a sum of indicators. -/
 private theorem natCard_subtype_eq_sum (p : n → Prop) [DecidablePred p] :
     (Nat.card {i // p i} : ℝ) = ∑ i, if p i then (1 : ℝ) else 0 := by
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.sum_boole]

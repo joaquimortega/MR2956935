@@ -17,3 +17,9 @@ In Lean it is easier to bound the function: `F ≤ ∑_k L^m (2^kρ')^{-N} 1_{B(
 `L^{-m}[ω((R+t+1)^m - (R-1)^m) + (2/R)(R+t+1)^m] ≤ C_t R^{m-1} L^{-m}` (`(a^m-b^m) ≤ m(a-b)a^{m-1}`, `R+t+1 ≤ (2+t)R`). Divide by `c(s/2L)^m`.
 10. `integral_sq_sum_le` (interpolation). Preferred: apply the Riesz–Thorin theorem of Tau Ceti (`TauCeti.MeasureTheory.Integral.RieszThorin`) to `v ↦ ∑_j a(·,j)v_j` between `ℓ¹→L¹` (norm `≤ B`) and `ℓ^∞→L^∞` (norm `≤ A`), as the paper does.
 If the interface is not convenient, the elementary proof: `(∑_j a v_j)² ≤ (∑_j|a|)(∑_j|a|v_j²) ≤ A ∑_j|a|v_j²`, then integrate. The two proofs have the same hypotheses and the same constant. `0 ≤ A` is a hypothesis because `X` may be empty (this happens in Proposition 2).
+
+## Implementation notes
+
+The dyadic bound of item 5 is a finite sum of indicators. `integral_sq_sum_le` uses the elementary
+Cauchy–Schwarz proof, not Riesz–Thorin. `continuous_decay_dist` and `finrank_E_pos` are shared with
+the later files; the arithmetic of the annuli is `annulus_pow_le`.

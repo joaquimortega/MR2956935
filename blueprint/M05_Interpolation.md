@@ -12,3 +12,9 @@ Alternative without linearity of `P`: iterate: `c⁰=c`, `f^n` interpolates `c^n
 For `v ∈ ℝ^{m_L}` let `Tv(z) = ∑_j v_j S(z_j,z)/S(z_j,z_j) ∈ E_L`, and `w_k = Tv(z_k) - v_k = ∑_{j≠k} v_j S(z_j,z_k)/S(z_j,z_j)`. With `N=m+1`, `exists_sum_offDiag_le` gives `∑_{j≠k}|S(z_j,z_k)/S(z_j,z_j)| ≤ C/R`, and the same for the sum over `k` for fixed `j`. By interpolation (`integral_sq_sum_le` with the counting measure)
 `∑w_k² ≤ (C/R)²∑v_j² ≤ (1/4)∑v_j²` for `R ≥ R₀ = max(2,2C)`. So `v ↦ (Tv(z_k))_k` is invertible, with inverse of norm `≤ 2`. Norm of `Tv`: for `g ∈ E_L`, `∫Tv·g = ∑_j v_j (Bg)(z_j)/S(z_j,z_j)`, `|.| ≤ (C/L^m)(∑v²)^{1/2}(∑|Bg(z_j)|²)^{1/2} ≤ C(k_L^{-1}∑v²)^{1/2}‖g‖`, by `exists_sum_sq_le` with `s = 1 ≤ R` and
 `integral_transform_sq_le`. Take `g = Tv`. The constants do not depend on `L`; so the family is interpolating with uniform bounds.
+
+## Implementation notes
+
+`lemma2` does not need `E L` to be finite dimensional. Its bound at a fixed `L` is
+`exists_bound_at`. `theorem4` inverts the evaluation by injectivity. `proposition2` is split into the
+Schur test `sum_sq_le_of_schur` and the norm bound `integral_sq_sum_kernel_le`.

@@ -8,3 +8,9 @@ this does not change the statement for large `L`. Both hold for all large `R'`, 
 `(μ_L-σ)(f_r) = ∫f(w)[∫_{B(w,r)}σ(B(z,r))^{-1}d(μ_L-σ)(z)]dσ(w)`. By `hvol`, `|σ(B(w,r))/σ(B(z,r))-1| ≤ η` for `r` small, all `z`, `w` (29). So the bracket is at most `|μ_L(B(w,r))/σ(B(w,r))-1| + η(μ_L(B(w,r))/σ(B(w,r))+1) ≤ η+η(2+η)`, by `hball`, for this `R` and `L` large. So `limsup|μ_L(f)-σ(f)| ≤ C‖f‖_∞η` for every `η`.
 (In the paper, (25) says that the quotient tends to 1 for `r_L = R/L`; this needs `R=R(L)→∞` slowly. With `R` fixed the quotient is within `η` of 1, which is enough.) Measurability of `z ↦ σ(B(z,r))`: lower semicontinuous; or `measurable_measure_prodMk_left` for the open set `{d(z,w)<r}`.
 3. `theorem11`: 1 and 2.
+
+## Implementation notes
+
+The pointwise comparison of the two averages of `1 / σ(B(z, r))` is
+`abs_sum_inv_sub_setIntegral_le`. The two bounds of `fekete_balls` are `eventually_le_card_fekete` and
+`eventually_card_fekete_le`.

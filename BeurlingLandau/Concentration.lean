@@ -7,13 +7,13 @@ module
 
 public import BeurlingLandau.Estimates
 public import BeurlingLandau.LinAlg
+public import BeurlingLandau.Summation
 
 /-!
 # Concentration operators
 
-Sections 4.1, 4.2 and 4.4: the classical and the modified concentration operators, their matrices
-in the basis `φ_i`,
-the traces, the estimates (8)–(11), Lemma 5 and Proposition 3.
+Sections 4.1, 4.2 and 4.4: the classical and the modified concentration operators, their matrices in
+the basis `φ_i`, the traces, the estimates (8)–(11), Lemma 5 and Proposition 3.
 
 ## Implementation notes
 
@@ -39,8 +39,8 @@ variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M]
   [IsFiniteMeasure μ] (S : SpectralSystem M μ)
 
 /-- **Definition 5.** The classical concentration operator (7). -/
-noncomputable def concentration (L : ℝ) (A : Set M) (f : M →
-    ℝ) (z : M) : ℝ := ∫ w in A, S.K L z w * f w ∂μ
+noncomputable def concentration (L : ℝ) (A : Set M) (f : M → ℝ) (z : M) : ℝ :=
+  ∫ w in A, S.K L z w * f w ∂μ
 
 /-- **Definition 6.** The modified concentration operator `T f = B(χ_A · B f)`, where `B` has the
 multiplier `β`. -/
@@ -48,8 +48,7 @@ noncomputable def modConcentration (β : ℝ → ℝ) (L : ℝ) (A : Set M) (f :
   S.transform β L (A.indicator (S.transform β L f))
 
 /-- The matrix of the modified concentration operator in the basis `φ_i`, `λ_i ≤ L`. For `β = 1` it
-is the matrix
-`D_L = (∫_A φ_i φ_j)` of the classical operator. -/
+is the matrix `D_L = (∫_A φ_i φ_j)` of the classical operator. -/
 noncomputable def concMatrix (β : ℝ → ℝ) (L : ℝ) (A : Set M) : Matrix (S.idx L) (S.idx L) ℝ :=
   Matrix.of fun i j ↦ β (S.lam i / L) * β (S.lam j / L) * ∫ x in A, S.φ i x * S.φ j x ∂μ
 
@@ -57,15 +56,11 @@ variable {A : Set M}
 
 attribute [local fun_prop] SpectralSystem.continuous_φ
 
-omit [MeasurableSpace M] [BorelSpace M] in
-private theorem integrable_of_cont [MeasurableSpace M] [BorelSpace M] {ν : Measure M}
-    [IsFiniteMeasure ν] {f : M → ℝ} (hf : Continuous f) : Integrable f ν :=
-  hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-
 omit [IsFiniteMeasure μ] in
+/-- Products of the `φ_i` are integrable for every finite measure. -/
 private theorem integrable_φ_mul (ν : Measure M) [IsFiniteMeasure ν] (i j : S.ι) :
     Integrable (fun x ↦ S.φ i x * S.φ j x) ν :=
-  integrable_of_cont ((S.continuous_φ i).mul (S.continuous_φ j))
+  integrable_of_continuous_compact ((S.continuous_φ i).mul (S.continuous_φ j))
 
 /-- The integral of a linear combination of the `φ_i` against `φ_k`, over a set. -/
 private theorem setIntegral_sum_mul_φ (L : ℝ) (A : Set M) (a : S.idx L → ℝ) (k : S.ι) :
@@ -104,32 +99,32 @@ theorem integral_sq_sum_idx (L : ℝ) (a : S.idx L → ℝ) :
   simp [S.integral_mul, sq]
 
 omit [CompactSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
+/-- The kernel as a sum over the subtype of indices. -/
 private theorem kernel_eq_sum (H : ℝ → ℝ) (L : ℝ) (z w : M) :
     S.kernel H L z w = ∑ i : S.idx L, H (S.lam i / L) * S.φ i z * S.φ i w :=
   (Finset.sum_coe_sort (S.idx L) fun i ↦ H (S.lam i / L) * S.φ i z * S.φ i w).symm
 
 omit [IsFiniteMeasure μ] in
+/-- The diagonal of a kernel is integrable. -/
 private theorem integrable_kernel_diag (ν : Measure M) [IsFiniteMeasure ν] (H : ℝ → ℝ) (L : ℝ) :
     Integrable (fun z ↦ S.kernel H L z z) ν :=
-  integrable_of_cont ((S.continuous_kernel H L).comp (continuous_id.prodMk continuous_id))
-
-omit [IsFiniteMeasure μ] in
-private theorem integrable_K_diagonal (ν : Measure M) [IsFiniteMeasure ν] (L : ℝ) :
-    Integrable (fun z ↦ S.K L z z) ν :=
-  integrable_of_cont (continuous_finsetSum _ fun i _ ↦ (S.continuous_φ i).mul (S.continuous_φ i))
+  integrable_of_continuous_compact
+    ((S.continuous_kernel H L).comp (continuous_id.prodMk continuous_id))
 
 omit [CompactSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
-theorem isHermitian_concMatrix (β : ℝ →
-    ℝ) (L : ℝ) (A : Set M) : (S.concMatrix β L A).IsHermitian := by
+/-- The matrix of the concentration operator is symmetric. -/
+theorem isHermitian_concMatrix (β : ℝ → ℝ) (L : ℝ) (A : Set M) :
+    (S.concMatrix β L A).IsHermitian := by
   refine Matrix.IsHermitian.ext fun i j ↦ ?_
   simp only [concMatrix, Matrix.of_apply, star_trivial]
   simp only [mul_comm]
 
+/-- `concMatrix` is the matrix of the modified concentration operator. -/
 theorem modConcentration_sum (β : ℝ → ℝ) (L : ℝ) (hA : MeasurableSet A) (c : S.idx L → ℝ) (z : M) :
     S.modConcentration β L A (fun x ↦ ∑ i : S.idx L, c i * S.φ i x) z =
       ∑ i : S.idx L, (S.concMatrix β L A).mulVec c i * S.φ i z := by
   have hf : Integrable (fun x ↦ ∑ i : S.idx L, c i * S.φ i x) μ :=
-    integrable_of_cont (by fun_prop)
+    integrable_of_continuous_compact (by fun_prop)
   have h1 : S.transform β L (fun x ↦ ∑ i : S.idx L, c i * S.φ i x) =
       fun x ↦ ∑ i : S.idx L, (β (S.lam i / L) * c i) * S.φ i x := by
     funext x
@@ -140,7 +135,7 @@ theorem modConcentration_sum (β : ℝ → ℝ) (L : ℝ) (hA : MeasurableSet A)
     rw [coef, h2]
     simp [S.integral_mul]
   have hg : Integrable (fun x ↦ ∑ i : S.idx L, (β (S.lam i / L) * c i) * S.φ i x) μ :=
-    integrable_of_cont (by fun_prop)
+    integrable_of_continuous_compact (by fun_prop)
   rw [modConcentration, h1, S.transform_eq_sum β L (hg.indicator hA), ← Finset.sum_coe_sort]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have h3 : S.coef (μ := μ) (A.indicator fun x ↦ ∑ i : S.idx L,
@@ -156,6 +151,7 @@ theorem modConcentration_sum (β : ℝ → ℝ) (L : ℝ) (hA : MeasurableSet A)
   simp only [mul_comm (S.φ k _)]
   ring
 
+/-- For `β = 1`, `concMatrix` is the matrix of the classical concentration operator. -/
 theorem concentration_sum (L : ℝ) (A : Set M) (c : S.idx L → ℝ) (z : M) :
     S.concentration L A (fun x ↦ ∑ i : S.idx L, c i * S.φ i x) z =
       ∑ i : S.idx L, (S.concMatrix (fun _ ↦ 1) L A).mulVec c i * S.φ i z := by
@@ -165,7 +161,7 @@ theorem concentration_sum (L : ℝ) (A : Set M) (c : S.idx L → ℝ) (z : M) :
     exact Finset.sum_congr rfl fun k _ ↦ by ring
   have hi : ∀ k : S.idx L, Integrable
       (fun w ↦ (∑ i : S.idx L, c i * S.φ i w) * S.φ k w) (μ.restrict A) := fun k ↦
-    integrable_of_cont (by fun_prop)
+    integrable_of_continuous_compact (by fun_prop)
   simp only [concentration, e]
   rw [integral_finsetSum _ fun (k : S.idx L) _ ↦ (hi k).const_mul _]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -185,6 +181,7 @@ theorem dotProduct_concMatrix_mulVec (β : ℝ → ℝ) (L : ℝ) (A : Set M) (c
   rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
+/-- The eigenvalues of the concentration operator are nonnegative. -/
 theorem eigenvalues_concMatrix_nonneg (β : ℝ → ℝ) (L : ℝ) (A : Set M) (i : S.idx L) :
     0 ≤ (S.isHermitian_concMatrix β L A).eigenvalues i := by
   rw [(S.isHermitian_concMatrix β L A).eigenvalues_eq]
@@ -192,9 +189,9 @@ theorem eigenvalues_concMatrix_nonneg (β : ℝ → ℝ) (L : ℝ) (A : Set M) (
   rw [S.dotProduct_concMatrix_mulVec]
   exact integral_nonneg fun _ ↦ sq_nonneg _
 
-theorem eigenvalues_concMatrix_le_one {β : ℝ →
-    ℝ} (hβ : ∀ x, |β x| ≤ 1) (L : ℝ) (A : Set M) (i : S.idx L) :
-    (S.isHermitian_concMatrix β L A).eigenvalues i ≤ 1 := by
+/-- The eigenvalues of the concentration operator are at most `1` if `|β| ≤ 1`. -/
+theorem eigenvalues_concMatrix_le_one {β : ℝ → ℝ} (hβ : ∀ x, |β x| ≤ 1) (L : ℝ) (A : Set M)
+    (i : S.idx L) : (S.isHermitian_concMatrix β L A).eigenvalues i ≤ 1 := by
   set hA := S.isHermitian_concMatrix β L A
   set u := ⇑(hA.eigenvectorBasis i) with hu
   have hu1 : ∑ j, u j ^ 2 = 1 := by
@@ -205,7 +202,7 @@ theorem eigenvalues_concMatrix_le_one {β : ℝ →
   rw [hA.eigenvalues_eq]
   simp only [star_trivial, RCLike.re_to_real]
   rw [← hu, S.dotProduct_concMatrix_mulVec]
-  refine le_trans (setIntegral_le_integral (integrable_of_cont (by fun_prop))
+  refine le_trans (setIntegral_le_integral (integrable_of_continuous_compact (by fun_prop))
     (.of_forall fun _ ↦ sq_nonneg _)) ?_
   rw [S.integral_sq_sum_idx L fun j ↦ β (S.lam j / L) * u j, ← hu1]
   refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -218,7 +215,8 @@ theorem trace_concMatrix (β : ℝ → ℝ) (L : ℝ) (A : Set M) :
   simp only [S.kernel_eq_sum]
   have hi : ∀ i : S.idx L, Integrable
       (fun x ↦ β (S.lam i / L) ^ 2 * S.φ i x * S.φ i x) (μ.restrict A) := fun i ↦
-    integrable_of_cont ((continuous_const.mul (S.continuous_φ i)).mul (S.continuous_φ i))
+    integrable_of_continuous_compact
+      ((continuous_const.mul (S.continuous_φ i)).mul (S.continuous_φ i))
   rw [integral_finsetSum _ fun (i : S.idx L) _ ↦ hi i]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [Matrix.diag_apply, concMatrix, Matrix.of_apply, mul_assoc, integral_const_mul]
@@ -246,20 +244,19 @@ theorem trace_concMatrix_mul (β : ℝ → ℝ) (L : ℝ) (A : Set M) :
   ring
 
 /-- `tr K_A^{L(1-ε)} ≤ tr T ≤ tr K_A^L`. -/
-theorem trace_concMatrix_bounds {ε L : ℝ} (hL : 0 < L) {β : ℝ →
-    ℝ} (hβ : IsCutoff ε β) (A : Set M) :
+theorem trace_concMatrix_bounds {ε L : ℝ} (hL : 0 < L) {β : ℝ → ℝ} (hβ : IsCutoff ε β) (A : Set M) :
     ∫ z in A, S.K (L * (1 - ε)) z z ∂μ ≤ (S.concMatrix β L A).trace ∧
       (S.concMatrix β L A).trace ≤ ∫ z in A, S.K L z z ∂μ := by
   rw [S.trace_concMatrix]
-  exact ⟨integral_mono (S.integrable_K_diagonal _ _) (S.integrable_kernel_diag _ _ _)
+  exact ⟨integral_mono (S.integrable_K_diag _ _) (S.integrable_kernel_diag _ _ _)
       fun z ↦ S.K_le_kernel hL hβ.sq z,
-    integral_mono (S.integrable_kernel_diag _ _ _) (S.integrable_K_diagonal _ _)
+    integral_mono (S.integrable_kernel_diag _ _ _) (S.integrable_K_diag _ _)
       fun z ↦ S.kernel_le_K hβ.sq z⟩
 
 /-- The decomposition `tr T - tr T² = I₁ + I₂` in the proof of Proposition 3, with the bound for
 `I₁`. -/
-theorem trace_sub_trace_sq_le {ε L : ℝ} (hL : 0 < L) {β : ℝ →
-    ℝ} (hβ : IsCutoff ε β) (hA : MeasurableSet A) :
+theorem trace_sub_trace_sq_le {ε L : ℝ} (hL : 0 < L) {β : ℝ → ℝ} (hβ : IsCutoff ε β)
+    (hA : MeasurableSet A) :
     (S.concMatrix β L A).trace - (S.concMatrix β L A * S.concMatrix β L A).trace ≤
       ∫ z in A, (S.K L z z - S.K (L * (1 - ε)) z z) ∂μ +
         ∫ z in A, ∫ w in Aᶜ, S.kernel (fun x ↦ β x ^ 2) L z w ^ 2 ∂μ ∂μ := by
@@ -271,18 +268,18 @@ theorem trace_sub_trace_sq_le {ε L : ℝ} (hL : 0 < L) {β : ℝ →
       simp only [S.kernel_eq_sum]
       exact S.setIntegral_sq_sum L A fun i ↦ α (S.lam i / L) * S.φ i z
     simp only [h1]
-    exact integrable_of_cont (by fun_prop)
+    exact integrable_of_continuous_compact (by fun_prop)
   have hsq : ∀ z, ∫ w in Aᶜ, S.kernel α L z w ^ 2 ∂μ =
       S.kernel (fun x ↦ α x ^ 2) L z z - ∫ w in A, S.kernel α L z w ^ 2 ∂μ := fun z ↦ by
     have hi : Integrable (fun w ↦ S.kernel α L z w ^ 2) μ :=
-      integrable_of_cont ((S.continuous_of_mem_E (S.kernel_mem_E α L z)).pow 2)
+      integrable_of_continuous_compact ((S.continuous_of_mem_E (S.kernel_mem_E α L z)).pow 2)
     rw [← S.integral_kernel_sq, ← integral_add_compl hA hi]
     ring
   have h2 : Integrable (fun z ↦ ∫ w in Aᶜ, S.kernel α L z w ^ 2 ∂μ) (μ.restrict A) := by
     simp only [hsq]
     exact (S.integrable_kernel_diag _ _ _).sub hg
   have h3 : Integrable (fun z ↦ S.K L z z - S.K (L * (1 - ε)) z z) (μ.restrict A) :=
-    (S.integrable_K_diagonal _ _).sub (S.integrable_K_diagonal _ _)
+    (S.integrable_K_diag _ _).sub (S.integrable_K_diag _ _)
   rw [S.trace_concMatrix, S.trace_concMatrix_mul, ← hα,
     ← integral_sub (S.integrable_kernel_diag _ _ _) hg, ← integral_add h3 h2]
   refine integral_mono ((S.integrable_kernel_diag _ _ _).sub hg) (h3.add h2) fun z ↦ ?_
@@ -315,6 +312,51 @@ namespace IsLocalized
 variable [Nonempty M] {S} {m : ℕ}
 
 omit [Nonempty M] in
+/-- The integral of the squared kernel over a set that is at distance at least `ρ / L` from `z`. -/
+private theorem exists_setIntegral_kernel_sq_le (h : S.IsLocalized m) {H : ℝ → ℝ}
+    (hH : IsMultiplier H) :
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ z : M, ∀ ρ : ℝ, 0 ≤ ρ → ∀ T : Set M,
+      T ⊆ {w | ρ / L ≤ dist w z} →
+        ∫ w in T, S.kernel H L z w ^ 2 ∂μ ≤ C * L ^ m / (1 + ρ) ^ 2 := by
+  obtain ⟨C₁, hC₁, hdec⟩ := h.kernel_decay H hH (m + 2)
+  obtain ⟨C₂, hC₂, hint⟩ := h.exists_integral_decay_le (N := m + 2) (by lia)
+  refine ⟨C₁ ^ 2 * C₂, by positivity, fun L hL z ρ hρ T hfar ↦ ?_⟩
+  have hL0 : 0 < L := by linarith
+  set G : M → ℝ := fun w ↦ L ^ m / (1 + L * dist w z) ^ (m + 2) with hG
+  have hGi : Integrable G μ :=
+    integrable_of_continuous_compact
+      (continuous_decay_dist hL0.le _ _ continuous_id continuous_const)
+  have hGn : ∀ w, 0 ≤ G w := fun w ↦ by
+    have : 0 ≤ L * dist w z := mul_nonneg hL0.le dist_nonneg
+    positivity
+  have hK : ∀ w, S.kernel H L z w ^ 2 ≤ C₁ ^ 2 * L ^ m * G w := by
+    intro w
+    have h0 : 0 ≤ L * dist z w := mul_nonneg hL0.le dist_nonneg
+    have h1 := hdec L hL z w
+    have h2 : (1 : ℝ) ≤ (1 + L * dist z w) ^ (m + 2) := one_le_pow₀ (by linarith)
+    calc S.kernel H L z w ^ 2 = |S.kernel H L z w| ^ 2 := (sq_abs _).symm
+      _ ≤ (C₁ * L ^ m / (1 + L * dist z w) ^ (m + 2)) ^ 2 :=
+        pow_le_pow_left₀ (abs_nonneg _) h1 2
+      _ = C₁ ^ 2 * L ^ m * G w / (1 + L * dist z w) ^ (m + 2) := by
+        simp only [hG, dist_comm w z]
+        ring
+      _ ≤ C₁ ^ 2 * L ^ m * G w :=
+        div_le_self (mul_nonneg (by positivity) (hGn w)) h2
+  calc ∫ w in T, S.kernel H L z w ^ 2 ∂μ ≤ ∫ w in T, C₁ ^ 2 * L ^ m * G w ∂μ :=
+        integral_mono
+          (integrable_of_continuous_compact ((S.continuous_kernel_right H L z).pow 2))
+          (hGi.integrableOn.const_mul _) hK
+    _ = C₁ ^ 2 * L ^ m * ∫ w in T, G w ∂μ := integral_const_mul _ _
+    _ ≤ C₁ ^ 2 * L ^ m * ∫ w in {w | ρ / L ≤ dist w z}, G w ∂μ := by
+      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+      exact setIntegral_mono_set hGi.integrableOn (.of_forall hGn) (ae_of_all μ hfar)
+    _ ≤ C₁ ^ 2 * L ^ m * (C₂ / (1 + ρ) ^ 2) := by
+      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+      have h2 := hint L hL ρ hρ z
+      rwa [show m + 2 - m = 2 by lia] at h2
+    _ = C₁ ^ 2 * C₂ * L ^ m / (1 + ρ) ^ 2 := by ring
+
+omit [Nonempty M] in
 /-- The bound of Lemma 5 in terms of the measures of the annuli of width `1 / L`. -/
 private theorem lemma5_core (h : S.IsLocalized m) {H : ℝ → ℝ} (hH : IsMultiplier H) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ R : ℝ, 0 < R → ∀ ξ : M, ∀ D : ℝ, 0 ≤ D →
@@ -322,16 +364,15 @@ private theorem lemma5_core (h : S.IsLocalized m) {H : ℝ → ℝ} (hH : IsMult
         L ^ m * μ.real (Metric.ball ξ ((R - k) / L) \ Metric.ball ξ ((R - k - 1) / L)) ≤ D) →
       ∫ z in Metric.ball ξ (R / L), ∫ w in (Metric.ball ξ (R / L))ᶜ,
         S.kernel H L z w ^ 2 ∂μ ∂μ ≤ C * D := by
-  obtain ⟨C₁, hC₁, hdec⟩ := h.kernel_decay H hH (m + 2)
-  obtain ⟨C₂, hC₂, hint⟩ := h.exists_integral_decay_le (N := m + 2) (by lia)
-  refine ⟨2 * (C₁ ^ 2 * C₂), by positivity, fun L hL R hR ξ D hD hann ↦ ?_⟩
+  obtain ⟨C₀, hC₀, hfar_le⟩ := h.exists_setIntegral_kernel_sq_le hH
+  refine ⟨2 * C₀, by positivity, fun L hL R _ ξ D hD hann ↦ ?_⟩
   have hL0 : 0 < L := by linarith
   set B := Metric.ball ξ (R / L)
   set Sig : ℕ → Set M := fun k ↦
     Metric.ball ξ ((R - k) / L) \ Metric.ball ξ ((R - k - 1) / L)
   have hSm : ∀ k, MeasurableSet (Sig k) := fun k ↦ measurableSet_ball.diff measurableSet_ball
   set g : M → ℝ := fun z ↦ ∑ k ∈ Finset.range ⌈R⌉₊,
-    (Sig k).indicator (fun _ ↦ C₁ ^ 2 * C₂ * L ^ m / (1 + (k : ℝ)) ^ 2) z with hg
+    (Sig k).indicator (fun _ ↦ C₀ * L ^ m / (1 + (k : ℝ)) ^ 2) z with hg
   have hgi : Integrable g μ := integrable_finsetSum _ fun k _ ↦
     (integrable_const _).indicator (hSm k)
   have hg0 : ∀ z, 0 ≤ g z := fun z ↦ Finset.sum_nonneg fun k _ ↦
@@ -355,43 +396,7 @@ private theorem lemma5_core (h : S.IsLocalized m) {H : ℝ → ℝ} (hH : IsMult
         field_simp
       change ρ / L ≤ dist w z
       linarith
-    set G : M → ℝ := fun w ↦ L ^ m / (1 + L * dist w z) ^ (m + 2) with hG
-    have hGi : Integrable G μ := by
-      refine integrable_of_cont (continuous_const.div
-        ((continuous_const.add (continuous_const.mul
-          (continuous_id.dist continuous_const))).pow _) fun w ↦ ?_)
-      have : 0 ≤ L * dist w z := mul_nonneg hL0.le dist_nonneg
-      exact (pow_pos (show (0 : ℝ) < 1 + L * dist w z by linarith) _).ne'
-    have hGn : ∀ w, 0 ≤ G w := fun w ↦ by
-      have : 0 ≤ L * dist w z := mul_nonneg hL0.le dist_nonneg
-      positivity
-    have hK : ∀ w, S.kernel H L z w ^ 2 ≤ C₁ ^ 2 * L ^ m * G w := by
-      intro w
-      have h0 : 0 ≤ L * dist z w := mul_nonneg hL0.le dist_nonneg
-      have h1 := hdec L hL z w
-      have h2 : (1 : ℝ) ≤ (1 + L * dist z w) ^ (m + 2) := one_le_pow₀ (by linarith)
-      calc S.kernel H L z w ^ 2 = |S.kernel H L z w| ^ 2 := (sq_abs _).symm
-        _ ≤ (C₁ * L ^ m / (1 + L * dist z w) ^ (m + 2)) ^ 2 :=
-          pow_le_pow_left₀ (abs_nonneg _) h1 2
-        _ = C₁ ^ 2 * L ^ m * G w / (1 + L * dist z w) ^ (m + 2) := by
-          simp only [hG, dist_comm w z]
-          ring
-        _ ≤ C₁ ^ 2 * L ^ m * G w :=
-          div_le_self (mul_nonneg (by positivity) (hGn w)) h2
-    have h1 : ∫ w in Bᶜ, S.kernel H L z w ^ 2 ∂μ ≤
-        C₁ ^ 2 * L ^ m * (C₂ / (1 + ρ) ^ 2) := by
-      calc ∫ w in Bᶜ, S.kernel H L z w ^ 2 ∂μ ≤ ∫ w in Bᶜ, C₁ ^ 2 * L ^ m * G w ∂μ :=
-            integral_mono (integrable_of_cont
-              ((S.continuous_of_mem_E (S.kernel_mem_E H L z)).pow 2))
-              (hGi.integrableOn.const_mul _) hK
-        _ = C₁ ^ 2 * L ^ m * ∫ w in Bᶜ, G w ∂μ := integral_const_mul _ _
-        _ ≤ C₁ ^ 2 * L ^ m * ∫ w in {w | ρ / L ≤ dist w z}, G w ∂μ := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          exact setIntegral_mono_set hGi.integrableOn (.of_forall hGn) (ae_of_all μ hfar)
-        _ ≤ C₁ ^ 2 * L ^ m * (C₂ / (1 + ρ) ^ 2) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          have h2 := hint L hL ρ hρ0.le z
-          rwa [show m + 2 - m = 2 by lia] at h2
+    have h1 := hfar_le L hL z ρ hρ0.le _ hfar
     set k := ⌈ρ⌉₊ - 1 with hk
     have hk1 : 0 < ⌈ρ⌉₊ := Nat.ceil_pos.2 hρ0
     have hkc : (k : ℝ) + 1 = (⌈ρ⌉₊ : ℝ) := by
@@ -409,51 +414,34 @@ private theorem lemma5_core (h : S.IsLocalized m) {H : ℝ → ℝ} (hH : IsMult
       · have h2 := Metric.mem_ball.1 hc
         rw [lt_div_iff₀ hL0, mul_comm] at h2
         linarith
-    have h2 : C₁ ^ 2 * L ^ m * (C₂ / (1 + ρ) ^ 2) ≤
-        C₁ ^ 2 * C₂ * L ^ m / (1 + (k : ℝ)) ^ 2 := by
-      rw [show C₁ ^ 2 * L ^ m * (C₂ / (1 + ρ) ^ 2) = C₁ ^ 2 * C₂ * L ^ m / (1 + ρ) ^ 2 by ring]
-      gcongr
+    have h2 : C₀ * L ^ m / (1 + ρ) ^ 2 ≤ C₀ * L ^ m / (1 + (k : ℝ)) ^ 2 := by gcongr
     refine le_trans h1 (le_trans h2 ?_)
     refine le_trans ?_ (Finset.single_le_sum (fun j _ ↦
       Set.indicator_nonneg (fun _ _ ↦ by positivity) _) hkn)
     rw [Set.indicator_of_mem hzk]
-  have hsum : ∀ n : ℕ, (∑ k ∈ Finset.range n, (1 : ℝ) / (1 + (k : ℝ)) ^ 2) ≤
-      (2 : ℝ) - 2 / ((n : ℝ) + 1) := by
-    intro n
-    induction n with
-    | zero => norm_num
-    | succ n ih =>
-      rw [Finset.sum_range_succ]
-      have h1 : 1 / (1 + (n : ℝ)) ^ 2 ≤ 2 / (n + 1) - 2 / (n + 1 + 1) := by
-        have e : 2 / ((n : ℝ) + 1) - 2 / (n + 1 + 1) = 2 / ((n + 1) * (n + 2)) := by
-          field_simp
-          ring
-        rw [e, div_le_div_iff₀ (by positivity) (by positivity)]
-        nlinarith [Nat.cast_nonneg (α := ℝ) n]
-      push_cast
-      linarith
   calc ∫ z in B, ∫ w in Bᶜ, S.kernel H L z w ^ 2 ∂μ ∂μ ≤ ∫ z in B, g z ∂μ := by
         refine integral_mono_of_nonneg (.of_forall fun z ↦
           integral_nonneg fun w ↦ sq_nonneg _) hgi.integrableOn ?_
         exact (ae_restrict_iff' measurableSet_ball).2 (.of_forall hpt)
     _ ≤ ∫ z, g z ∂μ := setIntegral_le_integral hgi (.of_forall hg0)
     _ = ∑ k ∈ Finset.range ⌈R⌉₊,
-        μ.real (Sig k) * (C₁ ^ 2 * C₂ * L ^ m / (1 + (k : ℝ)) ^ 2) := by
+        μ.real (Sig k) * (C₀ * L ^ m / (1 + (k : ℝ)) ^ 2) := by
       rw [hg, integral_finsetSum _ fun k _ ↦ (integrable_const _).indicator (hSm k)]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [integral_indicator_const _ (hSm k), smul_eq_mul]
-    _ ≤ ∑ k ∈ Finset.range ⌈R⌉₊, C₁ ^ 2 * C₂ * D * (1 / (1 + (k : ℝ)) ^ 2) := by
+    _ ≤ ∑ k ∈ Finset.range ⌈R⌉₊, C₀ * D * (1 / (1 + (k : ℝ)) ^ 2) := by
       refine Finset.sum_le_sum fun k hk ↦ ?_
       have h1 := hann k (Nat.lt_ceil.1 (Finset.mem_range.1 hk))
-      calc μ.real (Sig k) * (C₁ ^ 2 * C₂ * L ^ m / (1 + (k : ℝ)) ^ 2)
-          = C₁ ^ 2 * C₂ * (L ^ m * μ.real (Sig k)) * (1 / (1 + (k : ℝ)) ^ 2) := by ring
-        _ ≤ C₁ ^ 2 * C₂ * D * (1 / (1 + (k : ℝ)) ^ 2) := by gcongr
-    _ ≤ 2 * (C₁ ^ 2 * C₂) * D := by
+      calc μ.real (Sig k) * (C₀ * L ^ m / (1 + (k : ℝ)) ^ 2)
+          = C₀ * (L ^ m * μ.real (Sig k)) * (1 / (1 + (k : ℝ)) ^ 2) := by ring
+        _ ≤ C₀ * D * (1 / (1 + (k : ℝ)) ^ 2) := by gcongr
+    _ ≤ 2 * (C₀) * D := by
       rw [← Finset.mul_sum]
-      have h1 := hsum ⌈R⌉₊
-      have h2 : (0 : ℝ) ≤ 2 / ((⌈R⌉₊ : ℝ) + 1) := by positivity
-      calc C₁ ^ 2 * C₂ * D * ∑ k ∈ Finset.range ⌈R⌉₊, 1 / (1 + (k : ℝ)) ^ 2
-          ≤ C₁ ^ 2 * C₂ * D * 2 := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-        _ = 2 * (C₁ ^ 2 * C₂) * D := by ring
+      have h1 := sum_Ico_one_div_succ_sq_le 0 ⌈R⌉₊
+      rw [← Finset.range_eq_Ico, Nat.cast_zero, zero_add, div_one] at h1
+      simp only [add_comm _ (1 : ℝ)] at h1
+      calc C₀ * D * ∑ k ∈ Finset.range ⌈R⌉₊, 1 / (1 + (k : ℝ)) ^ 2
+          ≤ C₀ * D * 2 := mul_le_mul_of_nonneg_left h1 (by positivity)
+        _ = 2 * (C₀) * D := by ring
 
 /-- The local Weyl law, integrated over arbitrary sets, together with the law for `k_L`. -/
 private theorem exists_weyl_integral (h : S.IsLocalized m) :
@@ -474,10 +462,10 @@ private theorem exists_weyl_integral (h : S.IsLocalized m) :
       ring
     rw [← hc, ← hc]
     constructor
-    · refine integral_mono (integrable_const _) (S.integrable_K_diagonal _ _) fun z ↦ ?_
+    · refine integral_mono (integrable_const _) (S.integrable_K_diag _ _) fun z ↦ ?_
       change (κ - η) * L ^ m ≤ S.K L z z
       linarith [(abs_le.1 (hw' L hL z)).1]
-    · refine integral_mono (S.integrable_K_diagonal _ _) (integrable_const _) fun z ↦ ?_
+    · refine integral_mono (S.integrable_K_diag _ _) (integrable_const _) fun z ↦ ?_
       change S.K L z z ≤ (κ + η) * L ^ m
       linarith [(abs_le.1 (hw' L hL z)).2]
   have hu := h.measure_univ_pos
@@ -504,9 +492,9 @@ private theorem exists_pow_mul_volume_le (h : S.IsLocalized m) :
   field_simp
 
 omit [Nonempty M] in
-/-- **Lemma 5**, for `L` large: `∫_B ∫_{M ∖ B} |∑ H(λ_i / L) φ_i(z) φ_i(w)|² ≤ C R^{m-1}` for `B =
-B(ξ, R/L)`, with `C`
-independent of `L`, `R` and `ξ`. See `lemma5_of_annulus` for all `L ≥ 1`. -/
+/-- **Lemma 5**, for `L` large: `∫_B ∫_{M ∖ B} |∑ H(λ_i / L) φ_i(z) φ_i(w)|² ≤ C R^{m-1}` for
+`B = B(ξ, R/L)`, with `C` independent of `L`, `R` and `ξ`. See `lemma5_of_annulus` for all `L ≥ 1`.
+-/
 theorem lemma5 (h : S.IsLocalized m) (hm : 1 ≤ m) {H : ℝ → ℝ} (hH : IsMultiplier H) :
     ∃ C : ℝ, 0 < C ∧ ∀ R : ℝ, 1 ≤ R → ∀ᶠ L : ℝ in atTop, ∀ ξ : M,
       ∫ z in Metric.ball ξ (R / L), ∫ w in (Metric.ball ξ (R / L))ᶜ,
@@ -724,14 +712,14 @@ theorem trace_lower (h : S.IsLocalized m) {ε : ℝ} (h1 : ε < 1) {β : ℝ →
       _ = (κ - η') * (a * X) := by ring
       _ ≤ _ := h1.trans h5
 
-/-- (10) and (11): the trace of `T_{L(1+ρ), A_L}` is at most `((1 + ρ)^m + η) k_L vol(A_L) /
-vol(M)` for `L` large. -/
+/-- (10) and (11): the trace of `T_{L(1+ρ), A_L}` is at most `((1 + ρ)^m + η) k_L vol(A_L) / vol(M)`
+for `L` large. -/
 theorem trace_upper (h : S.IsLocalized m) {ε : ℝ} {β : ℝ → ℝ}
     (hβ : IsCutoff ε β) {ρ : ℝ} (hρ : 0 ≤ ρ) {R : ℝ} {η : ℝ} (hη : 0 < η) :
     ∀ᶠ L : ℝ in atTop, ∀ ξ : M,
       (S.concMatrix β (L * (1 + ρ)) (Metric.ball ξ (R / L))).trace ≤
-        ((1 + ρ) ^ m + η) * (finrank ℝ (S.E L) * μ.real (Metric.ball ξ
-          (R / L)) / μ.real Set.univ) := by
+        ((1 + ρ) ^ m + η) * (finrank ℝ (S.E L) *
+          μ.real (Metric.ball ξ (R / L)) / μ.real Set.univ) := by
   obtain ⟨κ, hκ, hw⟩ := h.exists_weyl_integral
   have h1ρ : 0 < 1 + ρ := by linarith
   set a := (1 + ρ) ^ m
@@ -762,9 +750,8 @@ theorem trace_upper (h : S.IsLocalized m) {ε : ℝ} {β : ℝ → ℝ}
     _ ≤ _ := mul_le_mul_of_nonneg_left h3 (by positivity)
 
 /-- **Proposition 3**, both parts (`ρ = 0` is the first one). `C₁` depends only on the system, and
-`C₂` does not depend
-on `L`, `R` and `ξ`. The statement for `L` large is a form of the bound of the upper limit that is
-uniform in `ξ`. -/
+`C₂` does not depend on `L`, `R` and `ξ`. The statement for `L` large is a form of the bound of the
+upper limit that is uniform in `ξ`. -/
 theorem proposition3 (h : S.IsLocalized m) (hm : 1 ≤ m) :
     ∃ C₁ : ℝ, 0 < C₁ ∧ ∀ ε : ℝ, 0 < ε → ε < 1 → ∀ β : ℝ → ℝ, IsCutoff ε β → ∀ ρ : ℝ, 0 ≤ ρ →
       ∃ C₂ : ℝ, 0 < C₂ ∧ ∀ R : ℝ, 1 ≤ R → ∀ᶠ L : ℝ in atTop, ∀ ξ : M,
@@ -794,7 +781,7 @@ theorem proposition3 (h : S.IsLocalized m) (hm : 1 ≤ m) :
   have h6 := h5L ξ
   rw [hBB] at h6
   have h7 := S.trace_sub_trace_sq_le hL' hβ (A := B) measurableSet_ball
-  rw [integral_sub (S.integrable_K_diagonal _ _) (S.integrable_K_diagonal _ _)] at h7
+  rw [integral_sub (S.integrable_K_diag _ _) (S.integrable_K_diag _ _)] at h7
   have h8 := (hwL B).2.1
   have h9 := (hwL' B).1
   have h10 := hv _ hL' _ (mul_pos hR0 h1ρ) ξ

@@ -7,14 +7,12 @@ module
 
 public import BeurlingLandau.Concentration
 public import BeurlingLandau.Interpolation
-public import BeurlingLandau.Sampling
 
 /-!
 # The technical lemmas of Section 4.5
 
 Lemmas 6 and 7 (localization of the discrete norm) and Lemmas 3 and 4 (number of large eigenvalues
-of the modified
-concentration operator).
+of the modified concentration operator).
 
 ## Implementation notes
 
@@ -26,6 +24,9 @@ concentration operator).
 * In Lemma 3 the condition `N_L < k_L` of the paper is not needed (`card_eigenvalues_gt_le`).
 * NOTEBOOK: Lemma 4 uses that `β_ε` is decreasing, which the paper does not say, and needs that the
   functions `f_j` of the paper are the interpolants of least norm.
+* The eigenvalue count of Lemma 4 is `finrank_le_card_eigenvalues_of_localized`, applied to the
+  interpolants of the data on the points of the smaller ball; no orthogonal complement is formed
+  beyond `exists_linear_interpolation`.
 -/
 
 @[expose] public section
@@ -67,10 +68,7 @@ private theorem sum_sq_le_of_far (h : S.IsLocalized m) {s : ℝ} (hs : 0 < s) :
     have : 0 ≤ L * dist (x j) w := mul_nonneg hL0.le dist_nonneg
     linarith
   have hgc : ∀ j, Continuous (g j) := fun j ↦
-    continuous_const.div ((continuous_const.add (continuous_const.mul
-      (continuous_const.dist continuous_id))).pow _) fun w ↦ (pow_pos (hden j w) _).ne'
-  have hi : ∀ (ν : Measure M) [IsFiniteMeasure ν] (u : M → ℝ), Continuous u → Integrable u ν :=
-    fun ν _ u hu ↦ hu.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    continuous_decay_dist hL0.le _ _ continuous_const continuous_id
   set G : M → ℝ := fun w ↦ C₀ / k * ∑ j ∈ J, g j w with hG
   have hGc : Continuous G := continuous_const.mul (continuous_finsetSum _ fun j _ ↦ hgc j)
   have h1 : (1 / k) * ∑ j ∈ J, f (x j) ^ 2 ≤ ∫ w, G w * f w ^ 2 ∂μ := by
@@ -80,7 +78,8 @@ private theorem sum_sq_le_of_far (h : S.IsLocalized m) {s : ℝ} (hs : 0 < s) :
         exact Finset.sum_congr rfl fun j _ ↦ by ring
       simp only [e1]
       rw [integral_const_mul, integral_finsetSum _ fun j _ ↦
-        (hi μ (fun w ↦ g j w * f w ^ 2) ((hgc j).mul (hfc.pow 2))).const_mul _]
+        (show Integrable (fun w ↦ g j w * f w ^ 2) μ from
+          integrable_of_continuous_compact ((hgc j).mul (hfc.pow 2))).const_mul _]
       simp only [integral_const_mul]
     rw [e]
     exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ hpt L hL f hf (x j))
@@ -110,8 +109,9 @@ private theorem sum_sq_le_of_far (h : S.IsLocalized m) {s : ℝ} (hs : 0 < s) :
       _ = C / (1 + ρ) := by
           rw [hC]
           ring
-  have hGf : Integrable (fun w ↦ G w * f w ^ 2) μ := hi μ _ (hGc.mul (hfc.pow 2))
-  have hf2 : Integrable (fun w ↦ f w ^ 2) μ := hi μ _ (hfc.pow 2)
+  have hGf : Integrable (fun w ↦ G w * f w ^ 2) μ :=
+    integrable_of_continuous_compact (hGc.mul (hfc.pow 2))
+  have hf2 : Integrable (fun w ↦ f w ^ 2) μ := integrable_of_continuous_compact (hfc.pow 2)
   have h7 : ∫ w in Tᶜ, G w * f w ^ 2 ∂μ ≤ C * ∫ y in Tᶜ, f y ^ 2 ∂μ := by
     rw [← integral_const_mul]
     refine integral_mono hGf.integrableOn (hf2.integrableOn.const_mul _) fun w ↦ ?_
@@ -177,9 +177,8 @@ theorem lemma7 (h : S.IsLocalized m) {s : ℝ} (hs : 0 < s) :
   rw [dist_comm (x j) w]
   linarith
 
-/-- **Lemma 3.** At most `N_L = #(𝒵(L) ∩ B(ξ, (R + t)/L))` eigenvalues of the modified
-concentration operator are larger
-than `γ`; `t₀` and `γ < 1` do not depend on `ε`, `R`, `L`, `ξ`. -/
+/-- **Lemma 3.** At most `N_L = #(𝒵(L) ∩ B(ξ, (R + t)/L))` eigenvalues of the modified concentration
+operator are larger than `γ`; `t₀` and `γ < 1` do not depend on `ε`, `R`, `L`, `ξ`. -/
 theorem lemma3 (h : S.IsLocalized m) {Z : TriangularFamily M} (hsep : Z.UniformlySeparated)
     (hZ : IsMZ μ S.E Z) :
     ∃ t₀ γ : ℝ, 0 < t₀ ∧ 0 < γ ∧ γ < 1 ∧ ∀ t : ℝ, t₀ ≤ t → ∀ ε : ℝ, ∀ β : ℝ → ℝ, IsCutoff ε β →
@@ -222,8 +221,7 @@ theorem lemma3 (h : S.IsLocalized m) {Z : TriangularFamily M} (hsep : Z.Uniforml
   rw [S.dotProduct_concMatrix_mulVec]
   change ∫ x in B, F x ^ 2 ∂μ ≤ (1 - 1 / C₃) * (c ⬝ᵥ c)
   have hF2 : Integrable (fun x ↦ F x ^ 2) μ :=
-    ((S.continuous_of_mem_E hFE).pow 2).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
+    integrable_of_continuous_compact ((S.continuous_of_mem_E hFE).pow 2)
   set I := ∫ x, F x ^ 2 ∂μ with hI
   have hsplit : ∫ x in B, F x ^ 2 ∂μ + ∫ x in Bᶜ, F x ^ 2 ∂μ = I :=
     integral_add_compl measurableSet_ball hF2
@@ -259,60 +257,37 @@ theorem lemma3 (h : S.IsLocalized m) {Z : TriangularFamily M} (hsep : Z.Uniforml
   rw [ha, mul_pow, ← sq]
   exact mul_le_of_le_one_left (sq_nonneg _) (pow_le_one₀ (hβ.nonneg _) (hβ.le_one _))
 
-/-- **Lemma 4.** At least `n_L = #(𝒵(L) ∩ B(ξ, (R - t)/L))` eigenvalues of `T_{L(1+ρ), A_L}` are at
-least
-`δ = C β_ε(1/(1+ρ))²`; `t₁` and `C` do not depend on `ε`, `ρ`, `R`, `L`, `ξ`. -/
-theorem lemma4 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInterpolating μ S.E Z) :
-    ∃ t₁ C : ℝ, 0 < t₁ ∧ 0 < C ∧ ∀ t : ℝ, t₁ ≤ t → ∀ ε : ℝ, ∀ β : ℝ → ℝ, IsCutoff ε β →
-      ∀ ρ : ℝ, 0 < ρ →
-      0 < β (1 / (1 + ρ)) → ∀ L : ℝ, 1 ≤ L → ∀ R : ℝ, 0 < R → ∀ ξ : M,
-        Nat.card {j // Z.pt L j ∈ Metric.ball ξ ((R - t) / L)} ≤
-          Nat.card {i // C * β (1 / (1 + ρ)) ^ 2 ≤
-            (S.isHermitian_concMatrix β (L * (1 + ρ)) (Metric.ball ξ (R / L))).eigenvalues i} := by
-  obtain ⟨s, hs, hZs⟩ := h.proposition1 hZ
-  obtain ⟨C₂, hC₂, hP⟩ := exists_linear_interpolation hZ
-  obtain ⟨C, hC, h7⟩ := h.lemma7 hs
-  obtain ⟨t₁, ht₁, h7'⟩ := h7 (1 / (2 * C₂ * C)) (by positivity)
-  set C₃ : ℝ := 2 * C₂ * C with hC₃
-  have hC₃0 : 0 < C₃ := by positivity
-  refine ⟨t₁, C₃⁻¹, ht₁, by positivity, fun t ht ε β hβ ρ hρ hb L hL R hR ξ ↦ ?_⟩
-  classical
+omit [Nonempty M] in
+/-- The eigenvalue count behind Lemma 4: a space of functions of `E_L`, on which the norm over `M`
+is controlled by the norm over `A`, has dimension at most the number of eigenvalues of
+`T_{L(1+ρ), A}` that are at least `C⁻¹ β(1/(1+ρ))²`. -/
+private theorem finrank_le_card_eigenvalues_of_localized {ε : ℝ} {β : ℝ → ℝ} (hβ : IsCutoff ε β)
+    {ρ : ℝ} (hρ : 0 < ρ) (hb : 0 < β (1 / (1 + ρ))) {L : ℝ} (hL : 1 ≤ L) (A : Set M)
+    {V : Type*} [AddCommGroup V] [Module ℝ V] (g : V →ₗ[ℝ] (M → ℝ))
+    (hgE : ∀ d, g d ∈ S.E L) (hg0 : ∀ d, g d = 0 → d = 0) {C : ℝ} (hC : 0 < C)
+    (hloc : ∀ d, ∫ x, g d x ^ 2 ∂μ ≤ C * ∫ x in A, g d x ^ 2 ∂μ) :
+    finrank ℝ V ≤ Nat.card {i // C⁻¹ * β (1 / (1 + ρ)) ^ 2 ≤
+      (S.isHermitian_concMatrix β (L * (1 + ρ)) A).eigenvalues i} := by
   have hL0 : 0 < L := by linarith
   set L' := L * (1 + ρ) with hL'
   have hLL' : L ≤ L' := le_mul_of_one_le_right hL0.le (by linarith)
-  set B := Metric.ball ξ (R / L)
   set b := β (1 / (1 + ρ))
-  obtain ⟨P, hPd⟩ := hP L hL
-  set p : Fin (Z.card L) → Prop := fun j ↦ Z.pt L j ∈ Metric.ball ξ ((R - t) / L)
-  -- extension by zero of the data on the points of the smaller ball
-  let ext : ({j // p j} → ℝ) →ₗ[ℝ] (Fin (Z.card L) → ℝ) :=
-    { toFun := fun d j ↦ if hj : p j then d ⟨j, hj⟩ else 0
-      map_add' := fun d d' ↦ by
-        funext j
-        by_cases hj : p j <;> simp [hj]
-      map_smul' := fun a d ↦ by
-        funext j
-        by_cases hj : p j <;> simp [hj] }
-  let g : ({j // p j} → ℝ) →ₗ[ℝ] (M → ℝ) := (S.E L).subtype ∘ₗ P ∘ₗ ext
-  have hgE : ∀ d, g d ∈ S.E L := fun d ↦ (P (ext d)).property
   have hgc : ∀ d, Continuous (g d) := fun d ↦ S.continuous_of_mem_E (hgE d)
-  have hi : ∀ (u : M → ℝ), Continuous u → Integrable u μ := fun u hu ↦
-    hu.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hcoef : ∀ (d : {j // p j} → ℝ) (i : S.ι), ¬ S.lam i ≤ L → S.coef (μ := μ) (g d) i = 0 := by
+  have hcoef : ∀ (d : V) (i : S.ι), ¬ S.lam i ≤ L → S.coef (μ := μ) (g d) i = 0 := by
     intro d i hi'
     have e : g d = fun z ↦ ∑ j ∈ S.idx L, S.coef (μ := μ) (g d) j * S.φ j z :=
       funext fun z ↦ S.eq_sum_coef (hgE d) z
     rw [e, S.coef_sum, ite_eq_right hi']
   -- the coefficients of `B_{L'}⁻¹ g`
-  let T : ({j // p j} → ℝ) →ₗ[ℝ] (S.idx L' → ℝ) :=
+  let T : (V) →ₗ[ℝ] (S.idx L' → ℝ) :=
     { toFun := fun d i ↦ S.coef (μ := μ) (g d) i / β (S.lam i / L')
       map_add' := fun d d' ↦ by
         funext i
         have e : S.coef (μ := μ) (g (d + d')) i =
             S.coef (μ := μ) (g d) i + S.coef (μ := μ) (g d') i := by
           simp only [coef, map_add, Pi.add_apply, add_mul]
-          exact integral_add (hi _ ((hgc d).mul (S.continuous_φ _)))
-            (hi _ ((hgc d').mul (S.continuous_φ _)))
+          exact integral_add (integrable_of_continuous_compact ((hgc d).mul (S.continuous_φ _)))
+            (integrable_of_continuous_compact ((hgc d').mul (S.continuous_φ _)))
         simp only [Pi.add_apply, e, add_div]
       map_smul' := fun a d ↦ by
         funext i
@@ -338,31 +313,79 @@ theorem lemma4 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInterpolat
     simp only [hβT]
     rw [S.eq_sum_coef (S.E_mono hLL' (hgE d)) x]
     exact Finset.sum_coe_sort (S.idx L') fun i ↦ S.coef (μ := μ) (g d) i * S.φ i x
-  have hgz : ∀ d j, g d (Z.pt L j) = ext d j := fun d j ↦ (hPd (ext d)).1 j
   have hinj : Function.Injective T := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro d hd
-    have h1 : g d = 0 := by
-      rw [← hrec d]
-      funext x
-      simp [hd]
+    refine hg0 d ?_
+    rw [← hrec d]
+    funext x
+    simp [hd]
+  have hV : finrank ℝ (LinearMap.range T) = finrank ℝ V := by
+    exact LinearMap.finrank_range_of_inj hinj
+  refine hV ▸ finrank_le_card_eigenvalues_ge _ _ ?_
+  rintro _ ⟨d, rfl⟩
+  have hquad : T d ⬝ᵥ (S.concMatrix β L' A).mulVec (T d) = ∫ x in A, g d x ^ 2 ∂μ := by
+    rw [S.dotProduct_concMatrix_mulVec, ← hrec d]
+  rw [hquad]
+  have hbI : b ^ 2 * (T d ⬝ᵥ T d) ≤ ∫ x, g d x ^ 2 ∂μ := by
+    rw [← hrec d, S.integral_sq_sum_idx]
+    simp only [dotProduct, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    by_cases hiL : S.lam i ≤ L
+    · rw [mul_pow, ← sq]
+      exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hb.le (hβb i hiL) 2) (sq_nonneg _)
+    · have h0 : T d i = 0 := by
+        change S.coef (μ := μ) (g d) i / β (S.lam i / L') = 0
+        rw [hcoef d i hiL, zero_div]
+      simp [h0]
+  rw [mul_assoc, inv_mul_le_iff₀ hC]
+  exact hbI.trans (hloc d)
+
+/-- **Lemma 4.** At least `n_L = #(𝒵(L) ∩ B(ξ, (R - t)/L))` eigenvalues of `T_{L(1+ρ), A_L}` are at
+least `δ = C β_ε(1/(1+ρ))²`; `t₁` and `C` do not depend on `ε`, `ρ`, `R`, `L`, `ξ`. -/
+theorem lemma4 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInterpolating μ S.E Z) :
+    ∃ t₁ C : ℝ, 0 < t₁ ∧ 0 < C ∧ ∀ t : ℝ, t₁ ≤ t → ∀ ε : ℝ, ∀ β : ℝ → ℝ, IsCutoff ε β →
+      ∀ ρ : ℝ, 0 < ρ →
+      0 < β (1 / (1 + ρ)) → ∀ L : ℝ, 1 ≤ L → ∀ R : ℝ, 0 < R → ∀ ξ : M,
+        Nat.card {j // Z.pt L j ∈ Metric.ball ξ ((R - t) / L)} ≤
+          Nat.card {i // C * β (1 / (1 + ρ)) ^ 2 ≤
+            (S.isHermitian_concMatrix β (L * (1 + ρ)) (Metric.ball ξ (R / L))).eigenvalues i} := by
+  obtain ⟨s, hs, hZs⟩ := h.proposition1 hZ
+  obtain ⟨C₂, hC₂, hP⟩ := exists_linear_interpolation hZ
+  obtain ⟨C, hC, h7⟩ := h.lemma7 hs
+  obtain ⟨t₁, ht₁, h7'⟩ := h7 (1 / (2 * C₂ * C)) (by positivity)
+  set C₃ : ℝ := 2 * C₂ * C with hC₃
+  have hC₃0 : 0 < C₃ := by positivity
+  refine ⟨t₁, C₃⁻¹, ht₁, by positivity, fun t ht ε β hβ ρ hρ hb L hL R hR ξ ↦ ?_⟩
+  classical
+  have : 0 < L := by linarith
+  set B := Metric.ball ξ (R / L)
+  obtain ⟨P, hPd⟩ := hP L hL
+  set p : Fin (Z.card L) → Prop := fun j ↦ Z.pt L j ∈ Metric.ball ξ ((R - t) / L)
+  -- extension by zero of the data on the points of the smaller ball
+  let ext : ({j // p j} → ℝ) →ₗ[ℝ] (Fin (Z.card L) → ℝ) :=
+    { toFun := fun d j ↦ if hj : p j then d ⟨j, hj⟩ else 0
+      map_add' := fun d d' ↦ by
+        funext j
+        by_cases hj : p j <;> simp [hj]
+      map_smul' := fun a d ↦ by
+        funext j
+        by_cases hj : p j <;> simp [hj] }
+  let g : ({j // p j} → ℝ) →ₗ[ℝ] (M → ℝ) := (S.E L).subtype ∘ₗ P ∘ₗ ext
+  have hgE : ∀ d, g d ∈ S.E L := fun d ↦ (P (ext d)).property
+  have hgc : ∀ d, Continuous (g d) := fun d ↦ S.continuous_of_mem_E (hgE d)
+  have hgz : ∀ d j, g d (Z.pt L j) = ext d j := fun d j ↦ (hPd (ext d)).1 j
+  have hg0 : ∀ d, g d = 0 → d = 0 := fun d h1 ↦ by
     funext j
     have h2 := hgz d j.val
     rw [h1] at h2
     simpa [ext, j.property] using h2.symm
-  have hV : finrank ℝ (LinearMap.range T) = Nat.card {j // p j} := by
-    rw [LinearMap.finrank_range_of_inj hinj, Module.finrank_fintype_fun_eq_card,
-      Nat.card_eq_fintype_card]
-  refine hV ▸ finrank_le_card_eigenvalues_ge _ _ ?_
-  rintro _ ⟨d, rfl⟩
-  have hquad : T d ⬝ᵥ (S.concMatrix β L' B).mulVec (T d) = ∫ x in B, g d x ^ 2 ∂μ := by
-    rw [S.dotProduct_concMatrix_mulVec, ← hrec d]
-  rw [hquad]
-  have hg2 : Integrable (fun x ↦ g d x ^ 2) μ := hi _ ((hgc d).pow 2)
-  set I := ∫ x, g d x ^ 2 ∂μ with hI
-  have hsplit : ∫ x in B, g d x ^ 2 ∂μ + ∫ x in Bᶜ, g d x ^ 2 ∂μ = I :=
-    integral_add_compl measurableSet_ball hg2
-  have hIB : I ≤ C₃ * ∫ x in B, g d x ^ 2 ∂μ := by
+  have hloc : ∀ d, ∫ x, g d x ^ 2 ∂μ ≤ C₃ * ∫ x in B, g d x ^ 2 ∂μ := by
+    intro d
+    have hg2 : Integrable (fun x ↦ g d x ^ 2) μ := integrable_of_continuous_compact ((hgc d).pow 2)
+    set I := ∫ x, g d x ^ 2 ∂μ
+    have hsplit : ∫ x in B, g d x ^ 2 ∂μ + ∫ x in Bᶜ, g d x ^ 2 ∂μ = I :=
+      integral_add_compl measurableSet_ball hg2
     have : 0 ≤ ∫ x in Bᶜ, g d x ^ 2 ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
     have hB0 : 0 ≤ ∫ x in B, g d x ^ 2 ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
     have h1 : I ≤ C₂ / (finrank ℝ (S.E L) : ℝ) * ∑ j, ext d j ^ 2 := (hPd (ext d)).2
@@ -386,19 +409,9 @@ theorem lemma4 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInterpolat
       rw [hC₃]
       ring
     linarith
-  have hbI : b ^ 2 * (T d ⬝ᵥ T d) ≤ I := by
-    rw [hI, ← hrec d, S.integral_sq_sum_idx]
-    simp only [dotProduct, Finset.mul_sum]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    by_cases hiL : S.lam i ≤ L
-    · rw [mul_pow, ← sq]
-      exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hb.le (hβb i hiL) 2) (sq_nonneg _)
-    · have h0 : T d i = 0 := by
-        change S.coef (μ := μ) (g d) i / β (S.lam i / L') = 0
-        rw [hcoef d i hiL, zero_div]
-      simp [h0]
-  rw [mul_assoc, inv_mul_le_iff₀ hC₃0]
-  exact hbI.trans hIB
+  have h1 := finrank_le_card_eigenvalues_of_localized (S := S) hβ hρ hb hL B g hgE hg0
+    hC₃0 hloc
+  rwa [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card] at h1
 
 end SpectralSystem.IsLocalized
 

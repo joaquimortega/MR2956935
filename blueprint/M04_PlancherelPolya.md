@@ -15,3 +15,8 @@ For `1/(2L) < d(z,z') ≤ 1/L`: `|B(z,w)-B(z',w)| ≤ C(g(z,w)+g(z',w)) ≤ C'(L
 From (5): `(1/k_L)·#{z_j∈B(w,δ/L)}·(c₁/2)²L^{2m} ≤ C_Z·C L^m`, and `k_L ≤ CL^m`: the number is bounded.
 8. `theorem3`. (⇒) `FiniteUnionSeparated`: apply 6 to each colour class (reindex `{j // col j = c}` by `Fin`), add `N` inequalities. (⇐) By 7, balls of radius `δ/L` contain at most `N` points. Colour `Fin (card L)` greedily (strong induction on the index `j`): the indices `i<j` with `d(z_i,z_j)<δ/L` are at most `N-1`
 (`j` itself is in the ball), so one of the `N` colours is free. (`N ≥ 1` if there is a point; take `N+1` colours to avoid the case.) Then equal colours are at distance `≥ δ/L`.
+
+## Implementation notes
+
+The colour classes in `theorem3` and `exists_sum_osc_le_colour` are handled by one lemma,
+`mul_sum_le_of_colouring`. The greedy colouring is `exists_colouring` (induction on `Fin n`).

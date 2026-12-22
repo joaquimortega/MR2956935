@@ -11,8 +11,8 @@ public import BeurlingLandau.Estimates
 # Oscillation of band-limited functions and the Plancherel–Pólya theorem
 
 The functions of `E_L` oscillate little on balls of radius `1/L` (Bernstein's inequality (4), in
-Lipschitz form), and
-Theorem 3: the inequality (5) characterizes the finite unions of uniformly separated families.
+Lipschitz form), and Theorem 3: the inequality (5) characterizes the finite unions of uniformly
+separated families.
 
 ## Implementation notes
 
@@ -30,13 +30,6 @@ open scoped ContDiff ENNReal Topology
 namespace BL
 
 section Helpers
-
-/-- A continuous function on a compact space is integrable for a finite measure. -/
-theorem integrable_of_continuous_compact {X : Type*} [TopologicalSpace X]
-    [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-    {ν : Measure X} [IsFiniteMeasure ν]
-    {f : X → ℝ} (hf : Continuous f) : Integrable f ν :=
-  hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
 
 /-- The weighted Cauchy–Schwarz inequality for continuous functions. -/
 theorem sq_integral_weight_mul_le {X : Type*} [TopologicalSpace X]
@@ -139,6 +132,30 @@ theorem exists_colouring {N : ℕ} : ∀ (n : ℕ) (r : Fin n → Fin n → Prop
         rw [Fin.snoc_castSucc, Fin.snoc_castSucc]
         exact hcol i j (fun h ↦ hne (by rw [h])) hr
 
+/-- If `a ∑_j g(e_j)` is at most `B` for all injective enumerations `e` of subsets of one colour,
+then `a ∑_j g j ≤ K B`, where `K` is the number of colours. -/
+theorem mul_sum_le_of_colouring {n K : ℕ} (col : Fin n → Fin K) (g : Fin n → ℝ) (a B : ℝ)
+    (h : ∀ c : Fin K, ∀ (n' : ℕ) (e : Fin n' → Fin n), Function.Injective e → (∀ i, col (e i) = c) →
+      a * ∑ i, g (e i) ≤ B) : a * ∑ j, g j ≤ K * B := by
+  have h1 : ∀ c : Fin K, a * ∑ j with col j = c, g j ≤ B := by
+    intro c
+    let e := (Fintype.equivFin {j // col j = c}).symm
+    have h2 := h c _ (fun i ↦ (e i).val) (Subtype.val_injective.comp e.injective)
+      fun i ↦ (e i).property
+    rwa [e.sum_comp (fun j : {j // col j = c} ↦ g j.val),
+      ← Finset.sum_subtype (Finset.univ.filter fun j ↦ col j = c) (by simp) g] at h2
+  rw [← Finset.sum_fiberwise Finset.univ col, Finset.mul_sum]
+  refine (Finset.sum_le_sum fun c _ ↦ h1 c).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+
+/-- A small enough `ε` makes `A ε²` at most `1 / 4`. -/
+theorem mul_sq_le_of_le_sqrt {A ε : ℝ} (hA : 0 < A) (hε : 0 ≤ ε) (h : ε ≤ √(1 / (4 * A))) :
+    A * ε ^ 2 ≤ 1 / 4 := by
+  have h1 := pow_le_pow_left₀ hε h 2
+  rw [Real.sq_sqrt (by positivity)] at h1
+  refine (mul_le_mul_of_nonneg_left h1 hA.le).trans_eq ?_
+  field_simp
+
 end Helpers
 
 namespace SpectralSystem.IsLocalized
@@ -146,14 +163,6 @@ namespace SpectralSystem.IsLocalized
 variable {M : Type*} [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSpace M]
   [BorelSpace M]
   {μ : Measure M} [IsFiniteMeasure μ] {S : SpectralSystem M μ} {m : ℕ}
-
-omit [CompactSpace M] [Nonempty M] [MeasurableSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
-/-- The decay function `L^m (1 + L d(z, w))^{-N}` is continuous in `w`. -/
-private theorem continuous_decay {L : ℝ} (hL : 0 ≤ L) (N : ℕ) (z : M) :
-    Continuous (fun w ↦ L ^ m / (1 + L * dist z w) ^ N) := by
-  refine continuous_const.div (by fun_prop) fun w ↦ ?_
-  have : 0 ≤ L * dist z w := mul_nonneg hL dist_nonneg
-  positivity
 
 omit [Nonempty M] in
 /-- The integral of the decay function is bounded. -/
@@ -259,17 +268,6 @@ private theorem exists_kernel_bounds (h : S.IsLocalized m) (N : ℕ) :
           refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ hd0) (hg0 z)
           linarith
 
-omit [CompactSpace M] [Nonempty M] [BorelSpace M] [IsFiniteMeasure μ] in
-/-- `K_L(z, ·)` is continuous. -/
-private theorem continuous_K (L : ℝ) (z : M) : Continuous (S.K L z) :=
-  continuous_finsetSum _ fun i _ ↦ continuous_const.mul (S.continuous_φ i)
-
-omit [CompactSpace M] [Nonempty M] [BorelSpace M] [IsFiniteMeasure μ] in
-/-- The kernels are continuous in the second variable. -/
-private theorem continuous_kernel_right (H : ℝ → ℝ) (L : ℝ) (z : M) :
-    Continuous (S.kernel H L z) :=
-  S.continuous_of_mem_E (S.kernel_mem_E H L z)
-
 omit [Nonempty M] in
 /-- Pointwise bound: `|f(x)| ≤ C L^{m/2} ‖f‖₂` for `f ∈ E_L`. -/
 theorem exists_sq_le (h : S.IsLocalized m) :
@@ -280,14 +278,14 @@ theorem exists_sq_le (h : S.IsLocalized m) :
   have hI : 0 ≤ ∫ y, f y ^ 2 ∂μ := integral_nonneg fun y ↦ sq_nonneg _
   calc f x ^ 2 = (∫ w, S.K L x w * f w ∂μ) ^ 2 := by rw [← S.reproducing hf x]
     _ ≤ (∫ w, S.K L x w ^ 2 ∂μ) * ∫ y, f y ^ 2 ∂μ :=
-        sq_integral_mul_le_of_continuous (continuous_K L x) hfc
+        sq_integral_mul_le_of_continuous (S.continuous_K L x) hfc
     _ ≤ C * L ^ m * ∫ y, f y ^ 2 ∂μ := by
         rw [S.integral_K_sq]
         exact mul_le_mul_of_nonneg_right (hK L hL x).2 hI
 
 omit [Nonempty M] in
-/-- **Bernstein's inequality** (4) in Lipschitz form: `|f(x) - f(y)| ≤ C L d(x, y) ‖f‖_∞` for `f ∈
-E_L`. -/
+/-- **Bernstein's inequality** (4) in Lipschitz form: `|f(x) - f(y)| ≤ C L d(x, y) ‖f‖_∞` for
+`f ∈ E_L`. -/
 theorem exists_bernstein (h : S.IsLocalized m) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L, ∀ B : ℝ, (∀ x, |f x| ≤ B) →
       ∀ x y, |f x - f y| ≤ C * L * dist x y * B := by
@@ -304,11 +302,12 @@ theorem exists_bernstein (h : S.IsLocalized m) :
   have h2 : 0 ≤ 2 * (L * dist x y) * B := by positivity
   rcases le_or_gt (dist x y) (1 / L) with hxy | hxy
   · have i : ∀ a, Integrable (fun w ↦ S.kernel β (2 * L) a w * f w) μ := fun a ↦
-      integrable_of_continuous_compact ((continuous_kernel_right _ _ a).mul hfc)
+      integrable_of_continuous_compact ((S.continuous_kernel_right _ _ a).mul hfc)
     have key : |f x - f y| ≤ C * (L * dist x y) * B * Cg := by
       rw [S.transform_two_mul hβ hL0 hf x, S.transform_two_mul hβ hL0 hf y,
         ← integral_sub (i x) (i y), ← Real.norm_eq_abs]
-      have hcont := continuous_decay (m := m) hL0.le (m + 1) x
+      have hcont :=
+        continuous_decay_dist hL0.le (L ^ m) (m + 1) (continuous_const (y := x)) continuous_id
       refine (norm_integral_le_of_norm_le
         (g := fun w ↦ C * (L * dist x y) * B * (L ^ m / (1 + L * dist x w) ^ (m + 1)))
         (integrable_of_continuous_compact (continuous_const.mul hcont))
@@ -329,8 +328,8 @@ theorem exists_bernstein (h : S.IsLocalized m) :
     have h5 : 2 * 1 * B ≤ 2 * (L * dist x y) * B := by gcongr
     linarith
 
-/-- The estimate of [14, Proposition 3.4] in Lipschitz form: `|f(x) - f(y)|² ≤ C k_L (L d(x, y))²
-‖f‖₂²`. -/
+/-- The estimate of [14, Proposition 3.4] in Lipschitz form:
+`|f(x) - f(y)|² ≤ C k_L (L d(x, y))² ‖f‖₂²`. -/
 theorem exists_bernstein_L2 (h : S.IsLocalized m) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L, ∀ x y,
       (f x - f y) ^ 2 ≤ C * finrank ℝ (S.E L) * (L * dist x y) ^ 2 * ∫ z, f z ^ 2 ∂μ := by
@@ -352,16 +351,17 @@ theorem exists_bernstein_L2 (h : S.IsLocalized m) :
     have h2 : 0 ≤ 4 * C1 * L ^ m * (L * dist x y) ^ 2 * ∫ z, f z ^ 2 ∂μ := by positivity
     rcases le_or_gt (dist x y) (1 / L) with hxy | hxy
     · have i : ∀ a, Integrable (fun w ↦ S.kernel β (2 * L) a w * f w) μ := fun a ↦
-        integrable_of_continuous_compact ((continuous_kernel_right _ _ a).mul hfc)
+        integrable_of_continuous_compact ((S.continuous_kernel_right _ _ a).mul hfc)
       set D : M → ℝ := fun w ↦ S.kernel β (2 * L) x w - S.kernel β (2 * L) y w with hD
       have hDc : Continuous D :=
-        (continuous_kernel_right _ _ x).sub (continuous_kernel_right _ _ y)
+        (S.continuous_kernel_right _ _ x).sub (S.continuous_kernel_right _ _ y)
       have hfxy : f x - f y = ∫ w, D w * f w ∂μ := by
         rw [S.transform_two_mul hβ hL0 hf x, S.transform_two_mul hβ hL0 hf y,
           ← integral_sub (i x) (i y)]
         simp only [hD, sub_mul]
       have hD2 : ∫ w, D w ^ 2 ∂μ ≤ (C * (L * dist x y)) ^ 2 * (L ^ m * Cg) := by
-        have hcont := continuous_decay (m := m) hL0.le (m + 1) x
+        have hcont :=
+        continuous_decay_dist hL0.le (L ^ m) (m + 1) (continuous_const (y := x)) continuous_id
         have hle : ∀ w, D w ^ 2 ≤ (C * (L * dist x y)) ^ 2 *
             (L ^ m * (L ^ m / (1 + L * dist x w) ^ (m + 1))) := by
           intro w
@@ -412,7 +412,8 @@ theorem exists_sq_le_integral_decay (h : S.IsLocalized m) {N : ℕ} (hN : m < N)
   have hL0 : 0 < L := lt_of_lt_of_le one_pos hL
   have hfc := S.continuous_of_mem_E hf
   set g : M → ℝ := fun w ↦ L ^ m / (1 + L * dist z w) ^ N
-  have hgc : Continuous g := continuous_decay hL0.le N z
+  have hgc : Continuous g :=
+    continuous_decay_dist hL0.le (L ^ m) N (continuous_const (y := z)) continuous_id
   have hg0 : ∀ w, 0 ≤ g w := fun w ↦ by
     have : 0 ≤ L * dist z w := mul_nonneg hL0.le dist_nonneg
     positivity
@@ -446,7 +447,8 @@ private theorem exists_sq_osc_le (h : S.IsLocalized m) :
   have hL0 : 0 < L := lt_of_lt_of_le one_pos hL
   have hfc := S.continuous_of_mem_E hf
   set g : M → ℝ := fun w ↦ L ^ m / (1 + L * dist x w) ^ (m + 1) with hgdef
-  have hgc : Continuous g := continuous_decay hL0.le (m + 1) x
+  have hgc : Continuous g :=
+        continuous_decay_dist hL0.le (L ^ m) (m + 1) (continuous_const (y := x)) continuous_id
   have hg0 : ∀ w, 0 ≤ g w := fun w ↦ by
     have : 0 ≤ L * dist x w := mul_nonneg hL0.le dist_nonneg
     positivity
@@ -456,7 +458,7 @@ private theorem exists_sq_osc_le (h : S.IsLocalized m) :
     linarith
   have : 0 ≤ δ := (mul_nonneg hL0.le dist_nonneg).trans hLd
   have i : ∀ a, Integrable (fun w ↦ S.kernel β (2 * L) a w * f w) μ := fun a ↦
-    integrable_of_continuous_compact ((continuous_kernel_right _ _ a).mul hfc)
+    integrable_of_continuous_compact ((S.continuous_kernel_right _ _ a).mul hfc)
   have h1 : |f x - f y| ≤ C * δ * ∫ w, g w * |f w| ∂μ := by
     rw [S.transform_two_mul hβ hL0 hf x, S.transform_two_mul hβ hL0 hf y,
       ← integral_sub (i x) (i y), ← integral_const_mul, ← Real.norm_eq_abs]
@@ -494,7 +496,8 @@ private theorem exists_sum_integral_decay_le (h : S.IsLocalized m) {s : ℝ} (hs
     lt_of_lt_of_le (mul_pos hc (pow_pos hL0 m)) (hk L hL).1
   have i : ∀ j, Integrable (fun w ↦ L ^ m / (1 + L * dist (x j) w) ^ (m + 1) * f w ^ 2) μ :=
     fun j ↦ integrable_of_continuous_compact
-      ((continuous_decay hL0.le (m + 1) (x j)).mul (hfc.pow 2))
+      ((continuous_decay_dist hL0.le (L ^ m) (m + 1) (continuous_const (y := x j))
+        continuous_id).mul (hfc.pow 2))
   have h1 : ∑ j, ∫ w, L ^ m / (1 + L * dist (x j) w) ^ (m + 1) * f w ^ 2 ∂μ
       ≤ Cs * L ^ m * ∫ y, f y ^ 2 ∂μ := by
     rw [← integral_finsetSum _ (fun j _ ↦ i j), ← integral_const_mul]
@@ -520,8 +523,8 @@ private theorem exists_sum_integral_decay_le (h : S.IsLocalized m) {s : ℝ} (hs
     _ = Cs / c * (∫ y, f y ^ 2 ∂μ) * finrank ℝ (S.E L) := by ring
 
 /-- Sums of the oscillation over separated points: if `d(z_j, z'_j) ≤ δ/L`, `δ ≤ 1`, and the `z_j`
-are separated by
-`s/L`, then `(1/k_L) ∑ |f(z_j) - f(z'_j)|² ≤ C δ² ‖f‖₂²`, with `C` depending on `s`. -/
+are separated by `s/L`, then `(1/k_L) ∑ |f(z_j) - f(z'_j)|² ≤ C δ² ‖f‖₂²`, with `C` depending on
+`s`. -/
 theorem exists_sum_osc_le (h : S.IsLocalized m) {s : ℝ} (hs : 0 < s) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ (n : ℕ) (x x' : Fin n → M),
       (∀ i j, i ≠ j → s / L ≤ dist (x i) (x j)) → ∀ δ : ℝ, 0 ≤ δ → δ ≤ 1 →
@@ -542,8 +545,7 @@ theorem exists_sum_osc_le (h : S.IsLocalized m) {s : ℝ} (hs : 0 < s) :
 
 omit [Nonempty M] in
 /-- The integral version, with a constant that depends only on `S`: if `p` moves the points less
-than `δ/L`, then
-`∫ |f - f ∘ p|² ≤ C δ² ‖f‖₂²`. -/
+than `δ/L`, then `∫ |f - f ∘ p|² ≤ C δ² ‖f‖₂²`. -/
 theorem exists_integral_osc_le (h : S.IsLocalized m) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ p : M → M, Measurable p → ∀ δ : ℝ, 0 ≤ δ → δ ≤ 1 →
       (∀ x, dist x (p x) ≤ δ / L) → ∀ f ∈ S.E L,
@@ -555,11 +557,8 @@ theorem exists_integral_osc_le (h : S.IsLocalized m) :
   have hfc := S.continuous_of_mem_E hf
   set F : M → M → ℝ := fun x w ↦ L ^ m / (1 + L * dist x w) ^ (m + 1) * f w ^ 2 with hF
   have hFc : Continuous (Function.uncurry F) := by
-    have : Continuous (fun q : M × M ↦ L ^ m / (1 + L * dist q.1 q.2) ^ (m + 1)) := by
-      refine continuous_const.div (by fun_prop) fun q ↦ ?_
-      have : 0 ≤ L * dist q.1 q.2 := mul_nonneg hL0.le dist_nonneg
-      positivity
-    exact this.mul ((hfc.comp continuous_snd).pow 2)
+    exact (continuous_decay_dist hL0.le (L ^ m) (m + 1) continuous_fst continuous_snd).mul
+      ((hfc.comp continuous_snd).pow 2)
   have hFi : Integrable (Function.uncurry F) (μ.prod μ) := integrable_of_continuous_compact hFc
   have h1 : ∫ x, (f x - f (p x)) ^ 2 ∂μ ≤ ∫ x, C1 * δ ^ 2 * ∫ w, F x w ∂μ ∂μ :=
     integral_mono_of_nonneg (ae_of_all _ fun x ↦ sq_nonneg _)
@@ -669,20 +668,12 @@ theorem exists_sum_osc_le_colour (h : S.IsLocalized m) {s : ℝ} (hs : 0 < s) (K
   obtain ⟨C, hC, hosc⟩ := h.exists_sum_osc_le hs
   refine ⟨K * C + 1, by positivity, fun L hL n x x' col hsep δ hδ0 hδ1 hxx' f hf ↦ ?_⟩
   have hI : 0 ≤ ∫ y, f y ^ 2 ∂μ := integral_nonneg fun y ↦ sq_nonneg _
-  have h1 : ∀ c : Fin K, (1 / (finrank ℝ (S.E L) : ℝ)) *
-      ∑ j with col j = c, (f (x j) - f (x' j)) ^ 2 ≤ C * δ ^ 2 * ∫ y, f y ^ 2 ∂μ := by
-    intro c
-    let e := (Fintype.equivFin {j // col j = c}).symm
-    have h2 := hosc L hL _ (fun i ↦ x (e i).val) (fun i ↦ x' (e i).val)
-      (fun i j hij ↦ hsep _ _ (fun heq ↦ hij (e.injective (Subtype.ext heq)))
-        ((e i).property.trans (e j).property.symm)) δ hδ0 hδ1 (fun i ↦ hxx' _) f hf
-    rw [e.sum_comp (fun j : {j // col j = c} ↦ (f (x j.val) - f (x' j.val)) ^ 2),
-      ← Finset.sum_subtype (Finset.univ.filter fun j ↦ col j = c) (by simp)
-        (fun j ↦ (f (x j) - f (x' j)) ^ 2)] at h2
-    exact h2
-  rw [← Finset.sum_fiberwise Finset.univ col, Finset.mul_sum]
-  refine (Finset.sum_le_sum fun c _ ↦ h1 c).trans ?_
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have h1 := mul_sum_le_of_colouring col (fun j ↦ (f (x j) - f (x' j)) ^ 2)
+    (1 / (finrank ℝ (S.E L) : ℝ)) (C * δ ^ 2 * ∫ y, f y ^ 2 ∂μ) fun c _ e he hc ↦
+      hosc L hL _ (fun i ↦ x (e i)) (fun i ↦ x' (e i))
+        (fun i j hij ↦ hsep _ _ (he.ne hij) ((hc i).trans (hc j).symm)) δ hδ0 hδ1
+        (fun i ↦ hxx' _) f hf
+  refine h1.trans ?_
   have h3 : 0 ≤ δ ^ 2 * ∫ y, f y ^ 2 ∂μ := mul_nonneg (sq_nonneg _) hI
   linear_combination h3
 
@@ -695,20 +686,9 @@ theorem theorem3 (h : S.IsLocalized m) (Z : TriangularFamily M) :
     refine ⟨N * C + 1, by positivity, fun L hL f hf ↦ ?_⟩
     obtain ⟨col, hsep⟩ := hcol L hL
     have hI : 0 ≤ ∫ y, f y ^ 2 ∂μ := integral_nonneg fun y ↦ sq_nonneg _
-    have h1 : ∀ c : Fin N, (1 / (finrank ℝ (S.E L) : ℝ)) *
-        ∑ j with col j = c, f (Z.pt L j) ^ 2 ≤ C * ∫ y, f y ^ 2 ∂μ := by
-      intro c
-      let e := (Fintype.equivFin {j // col j = c}).symm
-      have h2 := hsum L hL _ (fun i ↦ Z.pt L (e i).val)
-        (fun i j hij ↦ hsep _ _ (fun heq ↦ hij (e.injective (Subtype.ext heq)))
-          ((e i).property.trans (e j).property.symm)) f hf
-      rw [e.sum_comp (fun j : {j // col j = c} ↦ f (Z.pt L j.val) ^ 2),
-        ← Finset.sum_subtype (Finset.univ.filter fun j ↦ col j = c) (by simp)
-          (fun j ↦ f (Z.pt L j) ^ 2)] at h2
-      exact h2
-    rw [← Finset.sum_fiberwise Finset.univ col, Finset.mul_sum]
-    refine (Finset.sum_le_sum fun c _ ↦ h1 c).trans ?_
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    refine (mul_sum_le_of_colouring col (fun j ↦ f (Z.pt L j) ^ 2) _ (C * ∫ y, f y ^ 2 ∂μ)
+      fun c _ e he hc ↦ hsum L hL _ (fun i ↦ Z.pt L (e i))
+        (fun i j hij ↦ hsep _ _ (he.ne hij) ((hc i).trans (hc j).symm)) f hf).trans ?_
     linear_combination hI
   · classical
     intro hZ

@@ -7,3 +7,7 @@ Depends on: M08. Write `Λ = k_Lμ(A_L)/μ(M)`, `A_L = B(ξ,R/L)`, `#A = #(𝒵(
 `#A/Λ ≤ (1+ρ)^m+η'+C₁(1+ρ)^m(1-(1-ε)^m)/(cδ)+C_ε/(cR)`. Choose `ρ`, `ε`, `η'`, `R` in this order.
 3. `one_le_lowerDensity`. For `η>0`: eventually `densityQuotient ≥ ENNReal.ofReal (1-η)`: for `L` large `k_L>0`, `0<μ(A)<∞`, so `densityQuotient = ofReal(#A/Λ)`. So `⨅_ξ ≥ ofReal(1-η)`, `liminf_L ≥`, `liminf_R ≥` (`le_liminf_of_le` with `isCobounded` by default in a complete lattice). `η→0` (`ENNReal.le_of_forall_…` or `ge_of_tendsto`).
 4. `theorem8_sampling`: `theorem5` and 3. `theorem8_interpolation`: `proposition1`, 2, and `limsup_le_of_le`.
+
+## Implementation notes
+
+As planned. The absorption of the error term `K R^{m-1}` is the shared lemma `mul_pow_pred_le`.

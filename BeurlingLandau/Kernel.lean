@@ -13,16 +13,14 @@ public import BeurlingLandau.Summation
 # The kernel estimates from finite propagation speed
 
 **Lemma 1** and its Lipschitz version for a complete spectral system, from three facts: finite
-propagation speed of
-`cos (t √Δ)`, the bound `|f(x)|² ≤ C L^m ‖f‖²` and the bound `|f(x) - f(y)|² ≤ C L^{m+2} d(x, y)²
-‖f‖²` for `f ∈ E_L`.
+propagation speed of `cos (t √Δ)`, the bound `|f(x)|² ≤ C L^m ‖f‖²` and the bound
+`|f(x) - f(y)|² ≤ C L^{m+2} d(x, y)² ‖f‖²` for `f ∈ E_L`.
 
 ## Implementation notes
 
 The bound on the coefficients of the normalised indicator of a small ball is proved by testing
-against functions of `E_Λ`, not by Jensen's inequality. In both kernel estimates the times are
-cut at
-`|t| = L d(z, w) / c - 5 - 2 / c`, for radii of the balls `1 / n` with `n ≥ 4 L / c`; no separate
+against functions of `E_Λ`, not by Jensen's inequality. In both kernel estimates the times are cut
+at `|t| = L d(z, w) / c - 5 - 2 / c`, for radii of the balls `1 / n` with `n ≥ 4 L / c`; no separate
 case is needed for small `L d(z, w)`.
 -/
 
@@ -44,8 +42,7 @@ def IsComplete : Prop := ∀ f : M → ℝ, MemLp f 2 μ →
     HasSum (fun i ↦ S.coef f i ^ 2) (∫ x, f x ^ 2 ∂μ)
 
 /-- The operators `cos (t √Δ)` have propagation speed at most `c`: if the supports of `f` and `v`
-are at distance at
-least `r > c |t|`, then `⟨cos (t √Δ) f, v⟩ = 0`. -/
+are at distance at least `r > c |t|`, then `⟨cos (t √Δ) f, v⟩ = 0`. -/
 def HasPropagation (c : ℝ) : Prop :=
   ∀ f v : M → ℝ, MemLp f 2 μ → MemLp v 2 μ → ∀ t r : ℝ, c * |t| < r →
     (∀ x y, f x ≠ 0 → v y ≠ 0 → r ≤ dist x y) →
@@ -63,25 +60,30 @@ def HasLipschitzBound (m : ℕ) : Prop :=
 variable {S}
 
 omit [BorelSpace M] in
+/-- The functions `φ_i` are in `L²(μ)`. -/
 private theorem memLp_φ [OpensMeasurableSpace M] (i : S.ι) : MemLp (S.φ i) 2 μ :=
   (S.continuous_φ i).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
+/-- The product of an `L²` function with `φ_i` is integrable. -/
 private theorem integrable_mul_φ {f : M → ℝ} (hf : MemLp f 2 μ) (i : S.ι) :
     Integrable (fun x ↦ f x * S.φ i x) μ :=
   hf.integrable_mul (memLp_φ i)
 
 omit [CompactSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
+/-- The coefficients of almost everywhere equal functions agree. -/
 private theorem coef_congr {f g : M → ℝ} (h : f =ᵐ[μ] g) (i : S.ι) : S.coef f i = S.coef g i :=
   integral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
 
+/-- The coefficients are additive for differences in `L²`. -/
 private theorem coef_sub {f g : M → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (i : S.ι) :
     S.coef (f - g) i = S.coef f i - S.coef g i := by
   unfold coef
   rw [← integral_sub (integrable_mul_φ hf i) (integrable_mul_φ hg i)]
   simp only [Pi.sub_apply, sub_mul]
 
-theorem IsComplete.hasSum_mul (h : S.IsComplete) {f v : M →
-    ℝ} (hf : MemLp f 2 μ) (hv : MemLp v 2 μ) :
+/-- Parseval's identity for a scalar product, by polarization. -/
+theorem IsComplete.hasSum_mul (h : S.IsComplete) {f v : M → ℝ} (hf : MemLp f 2 μ)
+    (hv : MemLp v 2 μ) :
     HasSum (fun i ↦ S.coef f i * S.coef v i) (∫ x, f x * v x ∂μ) := by
   have h1 := h (f + v) (hf.add hv)
   have h2 := h (f - v) (hf.sub hv)
@@ -105,9 +107,9 @@ theorem IsComplete.hasSum_mul (h : S.IsComplete) {f v : M →
   rwa [e1, e2] at h3
 
 /-- Riesz–Fischer: a bounded multiplier acts on `L²(μ)`. -/
-theorem IsComplete.exists_multiplier (h : S.IsComplete) {f : M → ℝ} (hf : MemLp f 2 μ) {a : S.ι →
-    ℝ} {A : ℝ}
-    (ha : ∀ i, |a i| ≤ A) : ∃ U : M → ℝ, MemLp U 2 μ ∧ ∀ i, S.coef U i = a i * S.coef f i := by
+theorem IsComplete.exists_multiplier (h : S.IsComplete) {f : M → ℝ} (hf : MemLp f 2 μ) {a : S.ι → ℝ}
+    {A : ℝ} (ha : ∀ i, |a i| ≤ A) :
+    ∃ U : M → ℝ, MemLp U 2 μ ∧ ∀ i, S.coef U i = a i * S.coef f i := by
   set e : S.ι → Lp ℝ 2 μ := fun i ↦ (memLp_φ i).toLp (S.φ i) with he
   have hinner : ∀ (U : Lp ℝ 2 μ) (i : S.ι), inner ℝ (e i) U = S.coef U i := by
     intro U i
@@ -149,15 +151,12 @@ theorem IsComplete.exists_multiplier (h : S.IsComplete) {f : M → ℝ} (hf : Me
   have h3 := hasSum_single j h2
   rwa [real_inner_self_eq_norm_sq, horth.norm_eq_one, one_pow, mul_one] at h3
 
+/-- The sup bound gives `K_L(z, z) ≤ C L^m`. -/
 theorem HasSupBound.diag_le {m : ℕ} (h : S.HasSupBound m) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ z, S.K L z z ≤ C * L ^ m := by
   obtain ⟨C, hC, hb⟩ := h
   refine ⟨C, hC, fun L hL z ↦ ?_⟩
-  have hK : S.K L z = S.kernel (fun _ ↦ 1) L z := by
-    funext w
-    simp only [K, kernel, one_mul]
-  have hmem : S.K L z ∈ S.E L := hK ▸ S.kernel_mem_E _ L z
-  have h1 := hb L hL _ hmem z
+  have h1 := hb L hL _ (S.K_mem_E L z) z
   rw [S.integral_K_sq] at h1
   have h0 : 0 ≤ S.K L z z := Finset.sum_nonneg fun i _ ↦ mul_self_nonneg _
   have hCL : 0 ≤ C * L ^ m := mul_nonneg hC.le (pow_nonneg (by linarith) _)
@@ -166,8 +165,8 @@ theorem HasSupBound.diag_le {m : ℕ} (h : S.HasSupBound m) :
   · rw [sq] at h1
     exact le_of_mul_le_mul_right h1 h2
 
-/-- If `f ↦ ⟨f, w⟩` is bounded by `D ‖f‖₂` on `E_Λ`, the coefficients of `w` below `Λ` have
-square sum at most `D²`. -/
+/-- If `f ↦ ⟨f, w⟩` is bounded by `D ‖f‖₂` on `E_Λ`, the coefficients of `w` below `Λ` have square
+sum at most `D²`. -/
 private theorem sum_coef_sq_le {w : M → ℝ} (hw : MemLp w 2 μ) {Λ D : ℝ}
     (h : ∀ f ∈ S.E Λ, |∫ x, f x * w x ∂μ| ≤ D * Real.sqrt (∫ x, f x ^ 2 ∂μ))
     {F : Finset S.ι} (hF : ∀ i ∈ F, S.lam i ≤ Λ) : ∑ i ∈ F, S.coef w i ^ 2 ≤ D ^ 2 := by
@@ -211,15 +210,18 @@ private noncomputable def bump (μ : Measure M) (z : M) (r : ℝ) : M → ℝ :=
   (Metric.ball z r).indicator fun _ ↦ (μ.real (Metric.ball z r))⁻¹
 
 omit [CompactSpace M] in
+/-- The normalised indicator of a ball is in `L²(μ)`. -/
 private theorem memLp_bump (z : M) (r : ℝ) : MemLp (bump μ z r) 2 μ :=
   memLp_indicator_const 2 measurableSet_ball.nullMeasurableSet _ (Or.inr (measure_ne_top _ _))
 
 omit [CompactSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
+/-- The normalised indicator of `B(z, r)` vanishes outside the ball. -/
 private theorem bump_support {z x : M} {r : ℝ} (h : bump μ z r x ≠ 0) : dist z x < r := by
   have := Set.mem_of_indicator_ne_zero h
   rwa [Metric.mem_ball'] at this
 
 omit [CompactSpace M] [IsFiniteMeasure μ] in
+/-- The pairing with the normalised indicator of a ball is the average over the ball. -/
 private theorem integral_mul_bump (f : M → ℝ) (z : M) (r : ℝ) :
     ∫ x, f x * bump μ z r x ∂μ = ⨍ x in Metric.ball z r, f x ∂μ := by
   have : (fun x ↦ f x * bump μ z r x)
@@ -234,10 +236,13 @@ private theorem integral_mul_bump (f : M → ℝ) (z : M) (r : ℝ) :
 variable [μ.IsOpenPosMeasure]
 
 omit [CompactSpace M] [BorelSpace M] in
+/-- Balls have positive measure. -/
 private theorem measureReal_ball_pos (z : M) {r : ℝ} (hr : 0 < r) :
     0 < μ.real (Metric.ball z r) :=
   ENNReal.toReal_pos (Metric.measure_ball_pos μ z hr).ne' (measure_ne_top _ _)
 
+/-- The average over a ball of a continuous function is as close to `a` as the function is on the
+ball. -/
 private theorem abs_average_sub_le {f : M → ℝ} (hf : Continuous f) (z : M) {r : ℝ} (hr : 0 < r)
     {a D : ℝ} (h : ∀ x ∈ Metric.ball z r, |f x - a| ≤ D) :
     |(⨍ x in Metric.ball z r, f x ∂μ) - a| ≤ D := by
@@ -277,6 +282,25 @@ private theorem tendsto_coef_bump (z : M) (i : S.ι) :
   rw [Real.dist_eq] at this
   exact this.le
 
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+/-- The support of a difference of functions supported in balls with near centres. -/
+private theorem dist_lt_of_sub_ne_zero {X X' : M → ℝ} {z z' : M} {ρ d : ℝ}
+    (h : ∀ x, X x ≠ 0 → dist z x < ρ) (h' : ∀ x, X' x ≠ 0 → dist z' x < ρ) (hd : 0 ≤ d)
+    (hz : dist z z' ≤ d) (x : M) (hx : (X - X') x ≠ 0) : dist z x < ρ + d := by
+  by_cases h0 : X x = 0
+  · have h1 := h' x fun h1 ↦ hx (by rw [Pi.sub_apply, h0, h1, sub_zero])
+    linarith [dist_triangle z z' x]
+  · linarith [h x h0]
+
+/-- The kernel of a multiplier is the limit of the pairings of normalised indicators. -/
+private theorem tendsto_sum_coef_bump (H : ℝ → ℝ) (L : ℝ) (z w : M) :
+    Tendsto (fun n : ℕ ↦ ∑ i ∈ S.idx L, H (S.lam i / L) *
+      S.coef (bump μ z (1 / n)) i * S.coef (bump μ w (1 / n)) i) atTop
+      (𝓝 (S.kernel H L z w)) :=
+  tendsto_finsetSum _ fun i _ ↦
+    ((tendsto_coef_bump z i).const_mul _).mul (tendsto_coef_bump w i)
+
+/-- The coefficients of a normalised indicator below `Λ` have square sum at most `C Λ^m`. -/
 private theorem sum_coef_bump_le {m : ℕ} {C : ℝ} (hC : 0 < C)
     (hsup : ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L, ∀ x, f x ^ 2 ≤ C * L ^ m * ∫ y, f y ^ 2 ∂μ)
     (z : M) {r : ℝ} (hr : 0 < r) {Λ : ℝ} (hΛ : 1 ≤ Λ) {F : Finset S.ι} (hF : ∀ i ∈ F, S.lam i ≤ Λ) :
@@ -291,6 +315,7 @@ private theorem sum_coef_bump_le {m : ℕ} {C : ℝ} (hC : 0 < C)
     exact Real.abs_le_sqrt (hsup Λ hΛ f hf x)
   rwa [sub_zero] at this
 
+/-- The same for the difference of two normalised indicators, with the Lipschitz bound. -/
 private theorem sum_coef_bump_sub_le {m : ℕ} {C : ℝ} (hC : 0 < C)
     (hlip : ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L, ∀ x y,
       (f x - f y) ^ 2 ≤ C * L ^ (m + 2) * dist x y ^ 2 * ∫ z, f z ^ 2 ∂μ)
@@ -544,6 +569,18 @@ private theorem abs_tsum_le {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete)
   refine hb.trans_eq ?_
   rw [integral_indicator hsm, integral_const_mul]
 
+/-- A continuous function with `|g t| ≤ C (1 + |t|)⁻²` is integrable. -/
+private theorem integrable_of_decay {g : ℝ → ℝ} (hgc : Continuous g)
+    (h : ∃ C : ℝ, 0 < C ∧ ∀ t, |g t| ≤ C / (1 + |t|) ^ 2) : Integrable g := by
+  obtain ⟨C, -, h⟩ := h
+  have h2 : Integrable fun t : ℝ ↦ (1 + ‖t‖) ^ (-(2 : ℝ)) := integrable_one_add_norm (by simp)
+  refine Integrable.mono' (h2.const_mul C) hgc.aestronglyMeasurable
+    (Eventually.of_forall fun t ↦ ?_)
+  rw [Real.rpow_neg (by positivity), Real.rpow_two, ← div_eq_mul_inv, Real.norm_eq_abs,
+    Real.norm_eq_abs]
+  exact h t
+
+/-- The tails of an integrable function with fast decay. -/
 private theorem exists_tail {g : ℝ → ℝ} (hg : Integrable g) {N : ℕ} {C : ℝ} (hC : 0 < C)
     (hgd : ∀ t, |g t| ≤ C / (1 + |t|) ^ (N + 2)) :
     ∃ J : ℝ, 0 < J ∧ ∀ T : ℝ, ∫ t in {t | T ≤ |t|}, |g t| ≤ J / (1 + max T 0) ^ N := by
@@ -577,6 +614,18 @@ private theorem exists_tail {g : ℝ → ℝ} (hg : Integrable g) {N : ℕ} {C :
   rw [hK, div_mul_eq_mul_div]
   exact div_le_div_of_nonneg_right (by linarith) (pow_nonneg hm.le _)
 
+/-- The Fourier representation of a multiplier, with the decay of its tails. -/
+private theorem exists_fourier_tail {H : ℝ → ℝ} (hH : IsMultiplier H) (N : ℕ) :
+    ∃ η Φ g : ℝ → ℝ, ∃ J : ℝ, IsLocalizer η Φ ∧ Integrable g ∧
+      (∀ x, H x = Φ x ^ 2 * ∫ t, g t * Real.cos (t * x)) ∧ 0 < J ∧
+      ∀ T : ℝ, ∫ t in {t | T ≤ |t|}, |g t| ≤ J / (1 + max T 0) ^ N := by
+  obtain ⟨η, Φ, hΦ⟩ := exists_isLocalizer
+  obtain ⟨g, hgc, hgd, hHg⟩ := hH.exists_fourier hΦ
+  obtain ⟨Cg, hCg, hg2⟩ := hgd (N + 2)
+  have hgi : Integrable g := integrable_of_decay hgc (hgd 2)
+  obtain ⟨J, hJ, htail⟩ := exists_tail hgi hCg hg2
+  exact ⟨η, Φ, g, J, hΦ, hgi, hHg, hJ, htail⟩
+
 /-- The threshold of times in Lemma 1 and the resulting decay. -/
 private theorem one_div_threshold_le {c L d : ℝ} (hc : 0 < c) (hL : 0 ≤ L) (hd : 0 ≤ d) (N : ℕ)
     {J : ℝ} (hJ : 0 ≤ J) :
@@ -597,6 +646,7 @@ private theorem one_div_threshold_le {c L d : ℝ} (hc : 0 < c) (hL : 0 ≤ L) (
   rw [div_le_div_iff₀ (pow_pos hm _) (pow_pos (by positivity) _), mul_assoc, ← mul_pow]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h4 h1 _) hJ
 
+/-- For `n ≥ 4 L / c` the radius `1 / n` is at most `c / (4 L)`. -/
 private theorem four_div_le {c L n : ℝ} (hc : 0 < c) (hL : 0 < L) (hn : 0 < n)
     (h : 4 * L / c ≤ n) : 4 * (1 / n) ≤ c / L := by
   rw [div_le_iff₀ hc] at h
@@ -624,18 +674,7 @@ theorem kernel_decay_of_propagation {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete
     (hsup : S.HasSupBound m) {H : ℝ → ℝ} (hH : IsMultiplier H) (N : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
       ∀ z w : M, |S.kernel H L z w| ≤ C * L ^ m / (1 + L * dist z w) ^ N := by
-  obtain ⟨η, Φ, hΦ⟩ := exists_isLocalizer
-  obtain ⟨g, hgc, hgd, hHg⟩ := hH.exists_fourier hΦ
-  obtain ⟨Cg, hCg, hg2⟩ := hgd (N + 2)
-  have hgi : Integrable g := by
-    have h2 : Integrable fun t : ℝ ↦ (1 + ‖t‖) ^ (-(2 : ℝ)) := integrable_one_add_norm (by simp)
-    obtain ⟨C2, -, h3⟩ := hgd 2
-    refine Integrable.mono' (h2.const_mul C2) hgc.aestronglyMeasurable
-      (Eventually.of_forall fun t ↦ ?_)
-    rw [Real.rpow_neg (by positivity), Real.rpow_two, ← div_eq_mul_inv, Real.norm_eq_abs,
-      Real.norm_eq_abs]
-    exact h3 t
-  obtain ⟨J, hJ, htail⟩ := exists_tail hgi hCg hg2
+  obtain ⟨η, Φ, g, J, hΦ, hgi, hHg, hJ, htail⟩ := exists_fourier_tail hH N
   obtain ⟨Cs, hCs, hs⟩ := hsup
   obtain ⟨Cn, hCn, hn⟩ := exists_norm_bound (S := S) hcomp hΦ m
   set G : ℝ → ℝ := fun x ↦ ∫ t, g t * Real.cos (t * x)
@@ -643,12 +682,7 @@ theorem kernel_decay_of_propagation {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete
   have hL0 : 0 < L := by linarith
   set P : ℝ := Cn * Cs * L ^ m with hP
   have hP0 : 0 ≤ P := mul_nonneg (mul_nonneg hCn.le hCs.le) (pow_nonneg hL0.le _)
-  have hlim : Tendsto (fun n : ℕ ↦ ∑ i ∈ S.idx L, H (S.lam i / L) *
-      S.coef (bump μ z (1 / n)) i * S.coef (bump μ w (1 / n)) i) atTop
-      (𝓝 (S.kernel H L z w)) := by
-    unfold kernel
-    exact tendsto_finsetSum _ fun i _ ↦
-      ((tendsto_coef_bump z i).const_mul _).mul (tendsto_coef_bump w i)
+  have hlim := tendsto_sum_coef_bump (S := S) (μ := μ) H L z w
   refine le_of_tendsto hlim.abs ?_
   obtain ⟨n₀, hn₀⟩ := exists_nat_ge (4 * L / c)
   filter_upwards [eventually_ge_atTop n₀] with n hnn
@@ -691,24 +725,12 @@ theorem kernel_decay_of_propagation {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete
 
 /-- The Lipschitz version of **Lemma 1**. -/
 theorem kernel_lipschitz_of_propagation {c : ℝ} (hc : 0 < c) (hcomp : S.IsComplete)
-    (hprop : S.HasPropagation c)
-    {m : ℕ} (hsup : S.HasSupBound m) (hlip : S.HasLipschitzBound m) {H : ℝ →
-      ℝ} (hH : IsMultiplier H) (N : ℕ) :
+    (hprop : S.HasPropagation c) {m : ℕ} (hsup : S.HasSupBound m) (hlip : S.HasLipschitzBound m)
+    {H : ℝ → ℝ} (hH : IsMultiplier H) (N : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ z z' w : M, dist z z' ≤ 1 / L →
       |S.kernel H L z w - S.kernel H L z' w| ≤
         C * L ^ m * (L * dist z z') / (1 + L * dist z w) ^ N := by
-  obtain ⟨η, Φ, hΦ⟩ := exists_isLocalizer
-  obtain ⟨g, hgc, hgd, hHg⟩ := hH.exists_fourier hΦ
-  obtain ⟨Cg, hCg, hg2⟩ := hgd (N + 2)
-  have hgi : Integrable g := by
-    have h2 : Integrable fun t : ℝ ↦ (1 + ‖t‖) ^ (-(2 : ℝ)) := integrable_one_add_norm (by simp)
-    obtain ⟨C2, -, h3⟩ := hgd 2
-    refine Integrable.mono' (h2.const_mul C2) hgc.aestronglyMeasurable
-      (Eventually.of_forall fun t ↦ ?_)
-    rw [Real.rpow_neg (by positivity), Real.rpow_two, ← div_eq_mul_inv, Real.norm_eq_abs,
-      Real.norm_eq_abs]
-    exact h3 t
-  obtain ⟨J, hJ, htail⟩ := exists_tail hgi hCg hg2
+  obtain ⟨η, Φ, g, J, hΦ, hgi, hHg, hJ, htail⟩ := exists_fourier_tail hH N
   obtain ⟨Cs, hCs, hs⟩ := hsup
   obtain ⟨Cl, hCl, hl⟩ := hlip
   obtain ⟨Cn, hCn, hn⟩ := exists_norm_bound (S := S) hcomp hΦ m
@@ -725,15 +747,8 @@ theorem kernel_lipschitz_of_propagation {c : ℝ} (hc : 0 < c) (hcomp : S.IsComp
         S.coef (bump μ z (1 / n)) i * S.coef (bump μ w (1 / n)) i)
       - ∑ i ∈ S.idx L, H (S.lam i / L) *
         S.coef (bump μ z' (1 / n)) i * S.coef (bump μ w (1 / n)) i) atTop
-      (𝓝 (S.kernel H L z w - S.kernel H L z' w)) := by
-    have : ∀ y : M, Tendsto (fun n : ℕ ↦ ∑ i ∈ S.idx L, H (S.lam i / L) *
-        S.coef (bump μ y (1 / n)) i * S.coef (bump μ w (1 / n)) i) atTop
-        (𝓝 (S.kernel H L y w)) := by
-      intro y
-      unfold kernel
-      exact tendsto_finsetSum _ fun i _ ↦
-        ((tendsto_coef_bump y i).const_mul _).mul (tendsto_coef_bump w i)
-    exact (this z).sub (this z')
+      (𝓝 (S.kernel H L z w - S.kernel H L z' w)) :=
+    (tendsto_sum_coef_bump H L z w).sub (tendsto_sum_coef_bump H L z' w)
   have hlim2 : Tendsto (fun n : ℕ ↦
       P * (L * (dist z z' + 2 * (1 / n))) * (J * (6 * c + 3) ^ N / (1 + L * dist z w) ^ N))
       atTop (𝓝 (P * (L * (dist z z' + 2 * 0)) *
@@ -768,21 +783,13 @@ theorem kernel_lipschitz_of_propagation {c : ℝ} (hc : 0 < c) (hcomp : S.IsComp
           rw [hδ]
           ring
       refine h1.trans ?_
-      have e1 : Cn' * (Cl * δ ^ 2) * L ^ (m + 2) = (Cn' * Cl) * (L ^ m * (L * δ) ^ 2) := by
-        ring
+      have e1 : Cn' * (Cl * δ ^ 2) * L ^ (m + 2) = (Cn' * Cl) * (L ^ m * (L * δ) ^ 2) := by ring
       rw [e1, hP, mul_assoc Q]
       exact mul_le_mul_of_nonneg_right (le_max_right _ _)
         (mul_nonneg (pow_nonneg hL0.le _) (sq_nonneg _))
-    have hDs : ∀ x, (X - X') x ≠ 0 → dist z x < 2 * c / L + 2 * (1 / n) + 2 / L := by
-      intro x hx
-      have h2L : 0 < 2 / L := div_pos two_pos hL0
-      by_cases h : X x = 0
-      · have h' : X' x ≠ 0 := fun h' ↦ hx (by rw [Pi.sub_apply, h, h', sub_zero])
-        have h1 := hXs' x h'
-        have h2 := dist_triangle z z' x
-        have h3 : 1 / L ≤ 2 / L := div_le_div_of_nonneg_right one_le_two hL0.le
-        linarith
-      · linarith [hXs x h]
+    have hDs : ∀ x, (X - X') x ≠ 0 → dist z x < 2 * c / L + 2 * (1 / n) + 2 / L :=
+      dist_lt_of_sub_ne_zero hXs hXs' (div_pos two_pos hL0).le
+        (hzz.trans (div_le_div_of_nonneg_right one_le_two hL0.le))
     have hT : c * (L * dist z w / c - 5 - 2 / c) / L
         ≤ dist z w - (2 * c / L + 2 * (1 / n) + 2 / L) - (2 * c / L + 2 * (1 / n)) := by
       have h1 := four_div_le hc hL0 hn0 hnL

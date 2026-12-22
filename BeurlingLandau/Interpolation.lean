@@ -11,17 +11,20 @@ public import BeurlingLandau.PlancherelPolya
 # Interpolating families
 
 Section 3.1: stable interpolation (Lemma 2), interpolating families are uniformly separated
-(Proposition 1), stability
-under small perturbations (Theorem 4) and very sparse families are interpolating (Proposition 2).
+(Proposition 1), stability under small perturbations (Theorem 4) and very sparse families are
+interpolating (Proposition 2).
 
 ## Implementation notes
 
-In Lemma 2 the closed graph theorem of the paper is replaced by its elementary proof: a sequence
-of worst data. The interpolants of least norm are the ones orthogonal, for `∫ f g`, to the
-functions of `E_L` that vanish on the points.
+In Lemma 2 the closed graph theorem of the paper is replaced by its elementary proof: a sequence of
+worst data. The interpolants of least norm are the ones orthogonal, for `∫ f g`, to the functions of
+`E_L` that vanish on the points.
 
 NOTEBOOK (A.1): in Proposition 2 the paper uses the Bochner–Riesz kernel `S_L^N` with `N + 1 > m`
 and the estimate (1), which is false for `N > m`. We use the kernel of a smooth cut-off.
+
+Proposition 2 uses the Schur test (`sum_sq_le_of_schur`) for the matrix of the normalized kernels
+and bounds the norm of the interpolant in `integral_sq_sum_kernel_le`.
 -/
 
 @[expose] public section
@@ -35,8 +38,8 @@ section
 
 variable {M : Type*} [MeasurableSpace M] {μ : Measure M} {E : ℝ → Submodule ℝ (M → ℝ)}
 
-/-- A family is interpolating if at each `L ≥ 1` every sequence has an interpolant, with a norm
-that is controlled uniformly in `L`. -/
+/-- A family is interpolating if at each `L ≥ 1` every sequence has an interpolant, with a norm that
+is controlled uniformly in `L`. -/
 theorem isInterpolating_of_uniform {Z : TriangularFamily M}
     (hcard : ∀ L : ℝ, 1 ≤ L → Z.card L ≤ finrank ℝ (E L)) {C : ℝ} (hC : 0 ≤ C)
     (h : ∀ L : ℝ, 1 ≤ L → ∀ c : Fin (Z.card L) → ℝ, ∃ f ∈ E L, (∀ j, f (Z.pt L j) = c j) ∧
@@ -56,14 +59,12 @@ theorem isInterpolating_of_uniform {Z : TriangularFamily M}
   exact ⟨f, fun L hL ↦ (hf L hL).1, ⟨C * B, fun L hL ↦ (hf L hL).2.2⟩,
     fun L hL ↦ (hf L hL).2.1⟩
 
-/-- **Lemma 2.** Interpolation can be done with control of the norm, uniformly in `L`. -/
-theorem IsInterpolating.lemma2 [∀ L, FiniteDimensional ℝ (E L)]
+/-- Interpolation is possible at each `L`, with a constant that depends on `L`. -/
+private theorem IsInterpolating.exists_bound_at
     (hint : ∀ L, ∀ f ∈ E L, ∀ g ∈ E L, Integrable (fun x ↦ f x * g x) μ)
-    {Z : TriangularFamily M} (hZ : IsInterpolating μ E Z) :
-    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ c : Fin (Z.card L) →
-      ℝ, ∃ f ∈ E L, (∀ j, f (Z.pt L j) = c j) ∧
-      ∫ x, f x ^ 2 ∂μ ≤ C / (finrank ℝ (E L) : ℝ) * ∑ j, f (Z.pt L j) ^ 2 := by
-  classical
+    {Z : TriangularFamily M} (hZ : IsInterpolating μ E Z) (L : ℝ) (hL : 1 ≤ L) :
+    ∃ D : ℝ, ∀ c : Fin (Z.card L) → ℝ, ∃ f ∈ E L,
+      (∀ j, f (Z.pt L j) = c j) ∧ ∫ x, f x ^ 2 ∂μ ≤ D * ∑ j, c j ^ 2 := by
   -- interpolation is possible at each `L`
   have hsurj : ∀ L : ℝ, 1 ≤ L → ∀ c : Fin (Z.card L) → ℝ, ∃ f ∈ E L,
       ∀ j, f (Z.pt L j) = c j := by
@@ -76,32 +77,37 @@ theorem IsInterpolating.lemma2 [∀ L, FiniteDimensional ℝ (E L)]
           simp [hc']
         · simp [hc', Function.update_of_ne h]⟩
     exact ⟨f L, hf L hL, fun j ↦ by rw [hfc L hL j, hc', Function.update_self]⟩
-  -- with a constant that depends on `L`
-  have hL_bound : ∀ L : ℝ, 1 ≤ L → ∃ D : ℝ, ∀ c : Fin (Z.card L) → ℝ, ∃ f ∈ E L,
-      (∀ j, f (Z.pt L j) = c j) ∧ ∫ x, f x ^ 2 ∂μ ≤ D * ∑ j, c j ^ 2 := by
-    intro L hL
-    let ev : E L →ₗ[ℝ] (Fin (Z.card L) → ℝ) :=
-      LinearMap.pi fun j ↦ (LinearMap.proj (Z.pt L j)).comp (E L).subtype
-    have hev : LinearMap.range ev = ⊤ := by
-      refine LinearMap.range_eq_top.2 fun c ↦ ?_
-      obtain ⟨f, hf, hfc⟩ := hsurj L hL c
-      exact ⟨⟨f, hf⟩, funext hfc⟩
-    obtain ⟨P, hP⟩ := ev.exists_rightInverse_of_surjective hev
-    set u : Fin (Z.card L) → M → ℝ := fun j ↦ (P (Pi.single j 1) : M → ℝ) with hu
-    refine ⟨∑ j, ∫ x, u j x ^ 2 ∂μ, fun c ↦ ⟨P c, (P c).property, fun j ↦ ?_, ?_⟩⟩
-    · exact congrFun (LinearMap.congr_fun hP c) j
-    have hPc : ∀ x, (P c : M → ℝ) x = ∑ j, c j * u j x := by
-      intro x
-      conv_lhs => rw [pi_eq_sum_univ' c]
-      simp [hu, map_sum]
-    have hint2 : ∀ j, Integrable (fun x ↦ u j x ^ 2) μ := fun j ↦ by
-      simpa only [sq] using hint L (u j)
-        (P (Pi.single j 1)).property (u j) (P (Pi.single j 1)).property
-    rw [mul_comm, ← integral_finsetSum _ (fun j _ ↦ hint2 j), ← integral_const_mul]
-    refine integral_mono ?_ ((integrable_finsetSum _ fun j _ ↦ hint2 j).const_mul _) fun x ↦ ?_
-    · simpa only [sq] using hint L _ (P c).property _ (P c).property
-    · rw [hPc]
-      exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+  let ev : E L →ₗ[ℝ] (Fin (Z.card L) → ℝ) :=
+    LinearMap.pi fun j ↦ (LinearMap.proj (Z.pt L j)).comp (E L).subtype
+  have hev : LinearMap.range ev = ⊤ := by
+    refine LinearMap.range_eq_top.2 fun c ↦ ?_
+    obtain ⟨f, hf, hfc⟩ := hsurj L hL c
+    exact ⟨⟨f, hf⟩, funext hfc⟩
+  obtain ⟨P, hP⟩ := ev.exists_rightInverse_of_surjective hev
+  set u : Fin (Z.card L) → M → ℝ := fun j ↦ (P (Pi.single j 1) : M → ℝ) with hu
+  refine ⟨∑ j, ∫ x, u j x ^ 2 ∂μ, fun c ↦ ⟨P c, (P c).property, fun j ↦ ?_, ?_⟩⟩
+  · exact congrFun (LinearMap.congr_fun hP c) j
+  have hPc : ∀ x, (P c : M → ℝ) x = ∑ j, c j * u j x := by
+    intro x
+    conv_lhs => rw [pi_eq_sum_univ' c]
+    simp [hu, map_sum]
+  have hint2 : ∀ j, Integrable (fun x ↦ u j x ^ 2) μ := fun j ↦ by
+    simpa only [sq] using hint L (u j)
+      (P (Pi.single j 1)).property (u j) (P (Pi.single j 1)).property
+  rw [mul_comm, ← integral_finsetSum _ (fun j _ ↦ hint2 j), ← integral_const_mul]
+  refine integral_mono ?_ ((integrable_finsetSum _ fun j _ ↦ hint2 j).const_mul _) fun x ↦ ?_
+  · simpa only [sq] using hint L _ (P c).property _ (P c).property
+  · rw [hPc]
+    exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+
+/-- **Lemma 2.** Interpolation can be done with control of the norm, uniformly in `L`. -/
+theorem IsInterpolating.lemma2
+    (hint : ∀ L, ∀ f ∈ E L, ∀ g ∈ E L, Integrable (fun x ↦ f x * g x) μ)
+    {Z : TriangularFamily M} (hZ : IsInterpolating μ E Z) :
+    ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ c : Fin (Z.card L) → ℝ,
+      ∃ f ∈ E L, (∀ j, f (Z.pt L j) = c j) ∧
+      ∫ x, f x ^ 2 ∂μ ≤ C / (finrank ℝ (E L) : ℝ) * ∑ j, f (Z.pt L j) ^ 2 := by
+  have hL_bound := hZ.exists_bound_at hint
   by_contra hcon
   push Not at hcon
   have hbad : ∀ n : ℕ, ∃ L : ℝ, 1 ≤ L ∧ ∃ d : Fin (Z.card L) → ℝ,
@@ -191,6 +197,47 @@ theorem IsInterpolating.lemma2 [∀ L, FiniteDimensional ℝ (E L)]
 
 end
 
+/-- A linear map with `∑ c² ≤ C ∑ (T c)²` is injective. -/
+private theorem injective_of_sum_sq_le {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (T : (ι → ℝ) →ₗ[ℝ] (κ → ℝ)) {C : ℝ} (h : ∀ c, ∑ j, c j ^ 2 ≤ C * ∑ j, T c j ^ 2) :
+    Function.Injective T := by
+  refine (injective_iff_map_eq_zero _).2 fun c hc ↦ funext fun j ↦ ?_
+  have h1 := h c
+  simp only [hc, Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+    Finset.sum_const_zero, mul_zero] at h1
+  have h2 : ∑ j, c j ^ 2 = 0 := le_antisymm h1 (Finset.sum_nonneg fun j _ ↦ sq_nonneg _)
+  exact pow_eq_zero_iff two_ne_zero |>.1
+    ((Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg _).1 h2 j (Finset.mem_univ j))
+
+/-- If `w = v + a v` with a matrix `a` whose rows and columns have `ℓ¹` norm at most `θ ≤ 1/2`, then
+`‖v‖² ≤ 4 ‖w‖²`. -/
+private theorem sum_sq_le_of_schur {ι : Type*} [Fintype ι] (a : ι → ι → ℝ) {θ : ℝ} (hθ0 : 0 ≤ θ)
+    (hθ : θ ≤ 1 / 2) (hrow : ∀ k, ∑ j, |a k j| ≤ θ) (hcol : ∀ j, ∑ k, |a k j| ≤ θ) (w v : ι → ℝ)
+    (hw : ∀ k, w k = v k + ∑ j, a k j * v j) : ∑ j, v j ^ 2 ≤ 4 * ∑ j, w j ^ 2 := by
+  let _ : MeasurableSpace ι := ⊤
+  have e := (Fintype.equivFin ι).symm
+  have h1 := integral_sq_sum_le (ν := Measure.count) (a := fun k j ↦ a k (e j)) (A := θ) (B := θ)
+    (fun j ↦ Integrable.of_finite) hθ0
+    (fun k ↦ (e.sum_comp fun j ↦ |a k j|).trans_le (hrow k))
+    (fun j ↦ by
+      rw [integral_fintype Integrable.of_finite]
+      simpa [Measure.real] using hcol (e j)) (fun j ↦ v (e j))
+  rw [integral_fintype Integrable.of_finite, e.sum_comp fun j ↦ v j ^ 2] at h1
+  simp only [Measure.real, Measure.count_singleton, ENNReal.toReal_one, one_smul] at h1
+  have e2 : ∀ k, ∑ j, a k (e j) * v (e j) = ∑ j, a k j * v j := fun k ↦
+    e.sum_comp fun j ↦ a k j * v j
+  simp only [e2] at h1
+  have hS : 0 ≤ ∑ j, v j ^ 2 := Finset.sum_nonneg fun j _ ↦ sq_nonneg _
+  have h2 : θ * θ ≤ 1 / 2 * (1 / 2) := mul_le_mul hθ hθ hθ0 (by norm_num)
+  have h3 := h1.trans (mul_le_mul_of_nonneg_right h2 hS)
+  have h4 : ∑ j, v j ^ 2 ≤ 2 * ∑ k, (∑ j, a k j * v j) ^ 2 + 2 * ∑ j, w j ^ 2 := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun k _ ↦ ?_
+    rw [hw]
+    nlinarith [sq_nonneg (v k + 2 * ∑ j, a k j * v j)]
+  have : 0 ≤ ∑ j, w j ^ 2 := Finset.sum_nonneg fun j _ ↦ sq_nonneg _
+  linarith
+
 namespace SpectralSystem.IsLocalized
 
 variable {M : Type*} [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSpace M]
@@ -200,11 +247,7 @@ variable {M : Type*} [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSp
 /-- **Proposition 1.** Interpolating families are uniformly separated. -/
 theorem proposition1 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInterpolating μ S.E Z) :
     Z.UniformlySeparated := by
-  classical
-  have hint : ∀ L, ∀ f ∈ S.E L, ∀ g ∈ S.E L, Integrable (fun x ↦ f x * g x) μ :=
-    fun L f hf g hg ↦ integrable_of_continuous_compact
-      ((S.continuous_of_mem_E hf).mul (S.continuous_of_mem_E hg))
-  obtain ⟨C, hC, h2⟩ := IsInterpolating.lemma2 hint hZ
+  obtain ⟨C, hC, h2⟩ := hZ.lemma2 S.integrable_mul_of_mem_E
   obtain ⟨C', hC', hb⟩ := h.exists_bernstein_L2
   set s : ℝ := Real.sqrt (1 / (C' * C)) with hs
   have hs0 : 0 < s := Real.sqrt_pos.2 (by positivity)
@@ -236,13 +279,10 @@ theorem exists_linear_interpolation {Z : TriangularFamily M} (hZ : IsInterpolati
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∃ P : (Fin (Z.card L) → ℝ) →ₗ[ℝ] S.E L,
       ∀ c, (∀ j, (P c : M → ℝ) (Z.pt L j) = c j) ∧
         ∫ x, (P c : M → ℝ) x ^ 2 ∂μ ≤ C / (finrank ℝ (S.E L) : ℝ) * ∑ j, c j ^ 2 := by
-  have hint : ∀ L, ∀ f ∈ S.E L, ∀ g ∈ S.E L, Integrable (fun x ↦ f x * g x) μ :=
-    fun L f hf g hg ↦ integrable_of_continuous_compact
-      ((S.continuous_of_mem_E hf).mul (S.continuous_of_mem_E hg))
-  obtain ⟨C, hC, h2⟩ := IsInterpolating.lemma2 hint hZ
+  obtain ⟨C, hC, h2⟩ := hZ.lemma2 S.integrable_mul_of_mem_E
   refine ⟨C, hC, fun L hL ↦ ?_⟩
   have i : ∀ f g : S.E L, Integrable (fun x ↦ (f : M → ℝ) x * (g : M → ℝ) x) μ :=
-    fun f g ↦ hint L f f.property g g.property
+    fun f g ↦ S.integrable_mul_of_mem_E L f f.property g g.property
   let B : LinearMap.BilinForm ℝ (S.E L) :=
     LinearMap.mk₂ ℝ (fun f g ↦ ∫ x, (f : M → ℝ) x * (g : M → ℝ) x ∂μ)
       (fun f₁ f₂ g ↦ by
@@ -259,16 +299,8 @@ theorem exists_linear_interpolation {Z : TriangularFamily M} (hZ : IsInterpolati
         exact integral_const_mul _ _)
   have hB : ∀ f g : S.E L, B f g = ∫ x, (f : M → ℝ) x * (g : M → ℝ) x ∂μ := fun _ _ ↦ rfl
   have hsymm : ∀ f g : S.E L, B f g = B g f := fun f g ↦ by simp only [hB, mul_comm]
-  have hdef : ∀ f : S.E L, B f f = 0 → f = 0 := by
-    intro f hf
-    have h1 : ∑ i ∈ S.idx L, S.coef f i ^ 2 = 0 := by
-      rw [← S.integral_sq_eq_sum f.property, ← hf, hB]
-      simp only [sq]
-    have h3 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _).1 h1
-    ext z
-    rw [S.eq_sum_coef f.property z, Finset.sum_eq_zero fun i hi ↦ ?_]
-    · rfl
-    · rw [pow_eq_zero_iff two_ne_zero |>.1 (h3 i hi), zero_mul]
+  have hdef : ∀ f : S.E L, B f f = 0 → f = 0 := fun f hf ↦
+    Subtype.ext (S.eq_zero_of_integral_sq_nonpos f.property (by simp only [sq, ← hB, hf, le_refl]))
   let ev : S.E L →ₗ[ℝ] (Fin (Z.card L) → ℝ) :=
     LinearMap.pi fun j ↦ (LinearMap.proj (Z.pt L j)).comp (S.E L).subtype
   set W : Submodule ℝ (S.E L) := LinearMap.ker ev with hW
@@ -331,11 +363,9 @@ theorem theorem4 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInterpol
   refine ⟨δ₀, hδ₀0, fun δ hδ hδle z' hz' ↦ ?_⟩
   have hδ1 : δ ≤ 1 := hδle.trans (min_le_left _ _)
   have hsmall : C2 * δ ^ 2 * C1 ≤ 1 / 4 := by
-    have h1 : δ ^ 2 ≤ 1 / (4 * C1 * C2) := by
-      have h2 := pow_le_pow_left₀ hδ.le (hδle.trans (min_le_right _ _)) 2
-      rwa [Real.sq_sqrt (by positivity)] at h2
-    refine (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 hC2.le) hC1.le).trans_eq ?_
-    field_simp
+    have h1 := mul_sq_le_of_le_sqrt (A := C1 * C2) (mul_pos hC1 hC2) hδ.le
+      (by rw [← mul_assoc]; exact hδle.trans (min_le_right _ _))
+    linarith
   refine isInterpolating_of_uniform (Z := ⟨Z.card, z'⟩) hZ.1 (C := 4 * C1) (by positivity)
     fun L hL ↦ ?_
   change ∀ c : Fin (Z.card L) → ℝ, ∃ f ∈ S.E L, (∀ j, f (z' L j) = c j) ∧
@@ -367,16 +397,7 @@ theorem theorem4 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInterpol
       nlinarith [sq_nonneg (c j - 2 * T c j)]
     have : 0 ≤ ∑ j, T c j ^ 2 := Finset.sum_nonneg fun j _ ↦ sq_nonneg _
     linarith
-  have hinj : Function.Injective T := by
-    refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
-    have h1 := hkey c
-    simp only [hc, Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-      Finset.sum_const_zero, mul_zero] at h1
-    have h2 : ∑ j, c j ^ 2 = 0 :=
-      le_antisymm h1 (Finset.sum_nonneg fun j _ ↦ sq_nonneg _)
-    funext j
-    exact pow_eq_zero_iff two_ne_zero |>.1
-      ((Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg _).1 h2 j (Finset.mem_univ j))
+  have hinj : Function.Injective T := injective_of_sum_sq_le T hkey
   intro d
   obtain ⟨c, hc⟩ := LinearMap.injective_iff_surjective.1 hinj d
   refine ⟨P c, (P c).property, fun j ↦ by rw [← hT, hc], ?_⟩
@@ -385,6 +406,80 @@ theorem theorem4 (h : S.IsLocalized m) {Z : TriangularFamily M} (hZ : IsInterpol
   rw [hc] at h1
   refine (mul_le_mul_of_nonneg_left h1 (by positivity)).trans_eq ?_
   ring
+
+/-- The norm of the combination `∑_j v_j B_L(x_j, ·) / B_L(x_j, x_j)` of normalized kernels at
+separated points. -/
+private theorem integral_sq_sum_kernel_le (h : S.IsLocalized m) {β : ℝ → ℝ}
+    (hβ : IsCutoff (1 / 2) β) {c Cu ck Ck : ℝ} (hc : 0 < c) (hCk : 0 < Ck)
+    (hdiag : ∀ L : ℝ, 1 ≤ L → ∀ z : M, c * L ^ m ≤ S.kernel β L z z) {L : ℝ}
+    (hup : ∀ (n : ℕ) (x : Fin n → M), (∀ i j, i ≠ j → 1 / L ≤ dist (x i) (x j)) → ∀ g ∈ S.E L,
+      (1 / (finrank ℝ (S.E L) : ℝ)) * ∑ j, g (x j) ^ 2 ≤ Cu * ∫ y, g y ^ 2 ∂μ)
+    (hk : ck * L ^ m ≤ (finrank ℝ (S.E L) : ℝ) ∧ (finrank ℝ (S.E L) : ℝ) ≤ Ck * L ^ m)
+    (hL : 1 ≤ L) {n : ℕ} {x : Fin n → M} {R : ℝ}
+    (hsep : ∀ i j, i ≠ j → R / L ≤ dist (x i) (x j)) (hR : 1 ≤ R) (v : Fin n → ℝ) {f : M → ℝ}
+    (hfE : f ∈ S.E L)
+    (hf : ∀ z, f z = ∑ j, v j / S.kernel β L (x j) (x j) * S.kernel β L (x j) z)
+    (hCu : 0 < Cu) :
+    ∫ y, f y ^ 2 ∂μ ≤ Cu * Ck ^ 2 / c ^ 2 / finrank ℝ (S.E L) * ∑ j, v j ^ 2 := by
+  have hL0 : 0 < L := lt_of_lt_of_le one_pos hL
+  have hLm : 0 < L ^ m := pow_pos hL0 m
+  have hkpos := h.finrank_E_pos hL
+  have hfc := S.continuous_of_mem_E hfE
+  set σ : Fin n → ℝ := fun j ↦ S.kernel β L (x j) (x j)
+  have hσc : ∀ j, c * L ^ m ≤ σ j := fun j ↦ hdiag L hL (x j)
+  set D : ℝ := Cu * Ck ^ 2 / c ^ 2 with hD
+  have : 0 < D := by positivity
+  set I : ℝ := ∫ y, f y ^ 2 ∂μ with hI
+  have hI0 : 0 ≤ I := integral_nonneg fun y ↦ sq_nonneg _
+  set Bf : M → ℝ := S.transform β L f with hBf
+  have hBE : Bf ∈ S.E L := S.transform_mem_E β L (integrable_of_continuous_compact hfc)
+  have hIsum : I = ∑ j, v j / σ j * Bf (x j) := by
+    have h1 : ∀ j, Integrable (fun w ↦ v j / σ j * (S.kernel β L (x j) w * f w)) μ := fun j ↦
+      integrable_of_continuous_compact (continuous_const.mul
+        ((S.continuous_kernel_right β L (x j)).mul hfc))
+    simp only [hBf, SpectralSystem.transform, ← integral_const_mul]
+    rw [← integral_finsetSum _ (fun j _ ↦ h1 j), hI]
+    refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
+    change f w ^ 2 = ∑ j, v j / σ j * (S.kernel β L (x j) w * f w)
+    rw [sq]
+    conv_lhs => arg 1; rw [hf]
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have hsum1 : ∑ j, (v j / σ j) ^ 2 ≤ (∑ j, v j ^ 2) / (c * L ^ m) ^ 2 := by
+    rw [Finset.sum_div]
+    refine Finset.sum_le_sum fun j _ ↦ ?_
+    rw [div_pow]
+    exact div_le_div_of_nonneg_left (sq_nonneg _) (pow_pos (mul_pos hc hLm) 2)
+      (pow_le_pow_left₀ (mul_pos hc hLm).le (hσc j) 2)
+  have hsum2 : ∑ j, Bf (x j) ^ 2 ≤ Cu * I * finrank ℝ (S.E L) := by
+    have h1 := hup _ x (fun i j hij ↦ le_trans (by gcongr) (hsep i j hij)) Bf hBE
+    rw [one_div_mul_eq_div, div_le_iff₀ hkpos] at h1
+    refine h1.trans ?_
+    have h2 : ∫ y, Bf y ^ 2 ∂μ ≤ I := S.integral_transform_sq_le hβ.abs_le_one L hfE
+    gcongr
+  set V : ℝ := ∑ j, v j ^ 2
+  have : 0 ≤ V := Finset.sum_nonneg fun j _ ↦ sq_nonneg _
+  have hII : I * I ≤ (D / finrank ℝ (S.E L) * V) * I := by
+    have h1 : I ^ 2 ≤ (∑ j, (v j / σ j) ^ 2) * ∑ j, Bf (x j) ^ 2 := by
+      rw [hIsum]
+      exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+    have h2 : (∑ j, (v j / σ j) ^ 2) * ∑ j, Bf (x j) ^ 2
+        ≤ V / (c * L ^ m) ^ 2 * (Cu * I * finrank ℝ (S.E L)) :=
+      mul_le_mul hsum1 hsum2 (Finset.sum_nonneg fun j _ ↦ sq_nonneg _) (by positivity)
+    have h3 : (finrank ℝ (S.E L) : ℝ) / (L ^ m) ^ 2 ≤ Ck ^ 2 / finrank ℝ (S.E L) := by
+      rw [div_le_div_iff₀ (by positivity) hkpos, ← mul_pow, ← sq]
+      exact pow_le_pow_left₀ hkpos.le hk.2 2
+    have h4 : V / (c * L ^ m) ^ 2 * (Cu * I * finrank ℝ (S.E L))
+        = V * Cu * I / c ^ 2 * ((finrank ℝ (S.E L) : ℝ) / (L ^ m) ^ 2) := by ring
+    have h5 : V * Cu * I / c ^ 2 * (Ck ^ 2 / finrank ℝ (S.E L))
+        = (D / finrank ℝ (S.E L) * V) * I := by rw [hD]; ring
+    rw [← sq]
+    refine (h1.trans h2).trans ?_
+    rw [h4, ← h5]
+    exact mul_le_mul_of_nonneg_left h3 (by positivity)
+  rcases hI0.lt_or_eq with h0 | h0
+  · exact le_of_mul_le_mul_right hII h0
+  · rw [← h0]; positivity
 
 /-- **Proposition 2.** If the points are separated by `R / L` with `R` large, the family is
 interpolating. -/
@@ -451,11 +546,12 @@ theorem proposition2 (h : S.IsLocalized m) :
     refine (div_le_div₀ (by positivity) (hdec L hL (x j) (x k)) (mul_pos hc hLm)
       (hσc j)).trans_eq ?_
     field_simp
-  have hRm : R ^ (m + 1 - m) = R := by rw [Nat.add_sub_cancel_left, pow_one]
-  have hrow : ∀ k, ∑ j, |a k j| ≤ Q / R := by
+  have hoff' : ∀ k, ∑ j with j ≠ k, 1 / (1 + L * dist (x j) (x k)) ^ (m + 1) ≤ Co / R := by
     intro k
     have h1 := hoff L hL R hR2 _ x (hsep L hL) k
-    rw [hRm] at h1
+    rwa [show m + 1 - m = 1 by lia, pow_one] at h1
+  have hrow : ∀ k, ∑ j, |a k j| ≤ Q / R := by
+    intro k
     have h2 : ∑ j, |a k j| = ∑ j with j ≠ k, |a k j| := by
       rw [Finset.sum_filter]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -463,11 +559,9 @@ theorem proposition2 (h : S.IsLocalized m) :
     rw [h2, hQ, mul_div_assoc]
     refine (Finset.sum_le_sum fun j hj ↦ habs k j (Finset.mem_filter.1 hj).2).trans ?_
     rw [← Finset.mul_sum]
-    exact mul_le_mul_of_nonneg_left h1 (by positivity)
+    exact mul_le_mul_of_nonneg_left (hoff' k) (by positivity)
   have hcol : ∀ j, ∑ k, |a k j| ≤ Q / R := by
     intro j
-    have h1 := hoff L hL R hR2 _ x (hsep L hL) j
-    rw [hRm] at h1
     have h2 : ∑ k, |a k j| = ∑ k with k ≠ j, |a k j| := by
       rw [Finset.sum_filter]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -478,101 +572,16 @@ theorem proposition2 (h : S.IsLocalized m) :
     refine (Finset.sum_le_sum fun k hk ↦ habs k j (Finset.mem_filter.1 hk).2.symm).trans ?_
     rw [← Finset.mul_sum]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    simpa only [dist_comm (x j)] using h1
-  have hkey : ∀ v, ∑ j, v j ^ 2 ≤ 4 * ∑ j, T v j ^ 2 := by
-    intro v
-    have h1 := integral_sq_sum_le (ν := Measure.count) (a := a) (A := Q / R) (B := Q / R)
-      (fun j ↦ Integrable.of_finite) (by positivity) hrow
-      (fun j ↦ by
-        rw [integral_fintype Integrable.of_finite]
-        simpa [Measure.real] using hcol j) v
-    rw [integral_fintype Integrable.of_finite] at h1
-    simp only [Measure.real, Measure.count_singleton, ENNReal.toReal_one, one_smul] at h1
-    have hS : 0 ≤ ∑ j, v j ^ 2 := Finset.sum_nonneg fun j _ ↦ sq_nonneg _
-    have h2 : Q / R * (Q / R) ≤ 1 / 2 * (1 / 2) :=
-      mul_le_mul hQR hQR (by positivity) (by norm_num)
-    have h3 := h1.trans (mul_le_mul_of_nonneg_right h2 hS)
-    have h4 : ∑ j, v j ^ 2 ≤ 2 * ∑ k, (∑ j, a k j * v j) ^ 2 + 2 * ∑ j, T v j ^ 2 := by
-      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_le_sum fun k _ ↦ ?_
-      rw [hTa]
-      nlinarith [sq_nonneg (v k + 2 * ∑ j, a k j * v j)]
-    have : 0 ≤ ∑ j, T v j ^ 2 := Finset.sum_nonneg fun j _ ↦ sq_nonneg _
-    linarith
-  have hinj : Function.Injective T := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-    have h1 := hkey v
-    simp only [hv, Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-      Finset.sum_const_zero, mul_zero] at h1
-    have h2 : ∑ j, v j ^ 2 = 0 :=
-      le_antisymm h1 (Finset.sum_nonneg fun j _ ↦ sq_nonneg _)
-    funext j
-    exact pow_eq_zero_iff two_ne_zero |>.1
-      ((Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg _).1 h2 j (Finset.mem_univ j))
-  obtain ⟨v, hv⟩ := LinearMap.injective_iff_surjective.1 hinj d
+    simpa only [dist_comm (x j)] using hoff' j
+  have hkey : ∀ v, ∑ j, v j ^ 2 ≤ 4 * ∑ j, T v j ^ 2 := fun v ↦
+    sum_sq_le_of_schur a (by positivity) hQR hrow hcol (T v) v (hTa v)
+  obtain ⟨v, hv⟩ := LinearMap.injective_iff_surjective.1 (injective_of_sum_sq_le T hkey) d
   refine ⟨F v, (F v).property, fun j ↦ by rw [← hT, hv], ?_⟩
-  -- the norm of the interpolant
-  set f : M → ℝ := (F v : M → ℝ) with hf
-  have hfE : f ∈ S.E L := (F v).property
-  have hfc := S.continuous_of_mem_E hfE
-  set I : ℝ := ∫ y, f y ^ 2 ∂μ with hI
-  have hI0 : 0 ≤ I := integral_nonneg fun y ↦ sq_nonneg _
-  set Bf : M → ℝ := S.transform β L f with hBf
-  have hBE : Bf ∈ S.E L := S.transform_mem_E β L (integrable_of_continuous_compact hfc)
-  have hIsum : I = ∑ j, v j / σ j * Bf (x j) := by
-    have h1 : ∀ j, Integrable (fun w ↦ v j / σ j * (S.kernel β L (x j) w * f w)) μ := fun j ↦
-      integrable_of_continuous_compact (continuous_const.mul
-        ((S.continuous_of_mem_E (S.kernel_mem_E β L (x j))).mul hfc))
-    simp only [hBf, SpectralSystem.transform, ← integral_const_mul]
-    rw [← integral_finsetSum _ (fun j _ ↦ h1 j), hI]
-    refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
-    change f w ^ 2 = ∑ j, v j / σ j * (S.kernel β L (x j) w * f w)
-    rw [sq]
-    conv_lhs => arg 1; rw [hf, hF]
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
-  have hsum1 : ∑ j, (v j / σ j) ^ 2 ≤ (∑ j, v j ^ 2) / (c * L ^ m) ^ 2 := by
-    rw [Finset.sum_div]
-    refine Finset.sum_le_sum fun j _ ↦ ?_
-    rw [div_pow]
-    exact div_le_div_of_nonneg_left (sq_nonneg _) (pow_pos (mul_pos hc hLm) 2)
-      (pow_le_pow_left₀ (mul_pos hc hLm).le (hσc j) 2)
-  have hsum2 : ∑ j, Bf (x j) ^ 2 ≤ Cu * I * finrank ℝ (S.E L) := by
-    have h1 := hup L hL _ x (fun i j hij ↦ le_trans
-      (by gcongr; linarith) (hsep L hL i j hij)) Bf hBE
-    rw [one_div_mul_eq_div, div_le_iff₀ hkpos] at h1
-    refine h1.trans ?_
-    have h2 : ∫ y, Bf y ^ 2 ∂μ ≤ I :=
-      S.integral_transform_sq_le (fun y ↦ by
-        rw [abs_of_nonneg (hβ.nonneg y)]; exact hβ.le_one y) L hfE
-    gcongr
-  set V : ℝ := ∑ j, v j ^ 2 with hV
-  have : 0 ≤ V := Finset.sum_nonneg fun j _ ↦ sq_nonneg _
-  have hII : I * I ≤ (D / finrank ℝ (S.E L) * V) * I := by
-    have h1 : I ^ 2 ≤ (∑ j, (v j / σ j) ^ 2) * ∑ j, Bf (x j) ^ 2 := by
-      rw [hIsum]
-      exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-    have h2 : (∑ j, (v j / σ j) ^ 2) * ∑ j, Bf (x j) ^ 2
-        ≤ V / (c * L ^ m) ^ 2 * (Cu * I * finrank ℝ (S.E L)) :=
-      mul_le_mul hsum1 hsum2 (Finset.sum_nonneg fun j _ ↦ sq_nonneg _) (by positivity)
-    have h3 : (finrank ℝ (S.E L) : ℝ) / (L ^ m) ^ 2 ≤ Ck ^ 2 / finrank ℝ (S.E L) := by
-      rw [div_le_div_iff₀ (by positivity) hkpos, ← mul_pow, ← sq]
-      exact pow_le_pow_left₀ hkpos.le (hk L hL).2 2
-    have h4 : V / (c * L ^ m) ^ 2 * (Cu * I * finrank ℝ (S.E L))
-        = V * Cu * I / c ^ 2 * ((finrank ℝ (S.E L) : ℝ) / (L ^ m) ^ 2) := by ring
-    have h5 : V * Cu * I / c ^ 2 * (Ck ^ 2 / finrank ℝ (S.E L))
-        = (D / finrank ℝ (S.E L) * V) * I := by rw [hD]; ring
-    rw [← sq]
-    refine (h1.trans h2).trans ?_
-    rw [h4, ← h5]
-    exact mul_le_mul_of_nonneg_left h3 (by positivity)
-  have hIle : I ≤ D / finrank ℝ (S.E L) * V := by
-    rcases hI0.lt_or_eq with h0 | h0
-    · exact le_of_mul_le_mul_right hII h0
-    · rw [← h0]; positivity
-  have h6 := hkey v
-  rw [hv, ← hV] at h6
-  refine hIle.trans ((mul_le_mul_of_nonneg_left h6 (by positivity)).trans_eq ?_)
+  have h6 := hv ▸ hkey v
+  refine (integral_sq_sum_kernel_le h hβ hc hCk (fun L hL z ↦ hdiag β hβ L hL z) (hup L hL)
+    (hk L hL) hL (hsep L hL) (by linarith) v (F v).property (hF v) hCu).trans ?_
+  refine (mul_le_mul_of_nonneg_left h6 (by positivity)).trans_eq ?_
+  rw [hD]
   ring
 
 end SpectralSystem.IsLocalized

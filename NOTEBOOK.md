@@ -36,3 +36,27 @@ Mistakes, clarifications and simplifications found while formalizing J. Ortega-C
 4. *Local Weyl law.* From approximate heat kernels of order zero (Gaussian functions in charts), a mean value inequality, and the theorem of Karamata uniformly in the point. Only `o(L^m)` is obtained, which suffices.
 5. *Lemma 1.* From finite propagation speed for the wave equation, with some finite speed (not necessarily `1`), and the Fourier transform. The Lipschitz version uses `|∇f|² ≤ CL^{m+2}‖f‖₂²` on `E_L`, from Bochner's formula and the mean value inequality for `|∇u|²`.
 6. *Projective spaces.* If `π:N→M` is onto and `Δ_N(f∘π)=(Δ_Mf)∘π`, `M` is admissible when `N` is.
+7. *Theorems 9 and 10.* The two proofs share the weights `p(z,w)=b(z,w)/b(z,z)`, where `b` is the kernel of a smooth cut-off.
+8. *Theorem 7.* The subfamily exists for all `ε>0`; the condition `ε≤ε₀` is kept as in the paper.
+
+## D. How the formalized proofs compare with those of the paper
+| Result | Proof |
+|---|---|
+| Theorem 3 | as in the paper; the mean value estimates are written with the kernel of a smooth cut-off instead of a gradient bound |
+| Lemma 2 | elementary, without the closed graph theorem (C.2) |
+| Proposition 1, Theorems 4, 5, 6 | as in the paper |
+| Proposition 2 | as in the paper, with a smooth cut-off instead of `S_L^N` (A.1) |
+| Theorem 7 | as in the paper: a maximal separated subfamily |
+| Lemma 5, Proposition 3, trace estimates | as in the paper |
+| Lemmas 6, 7 | Cauchy–Schwarz with the kernel instead of interpolation of operators (A.3) |
+| Lemmas 3, 4 | as in the paper, with the details of B.3, B.5 and B.6 |
+| Theorem 8 (= 1) | as in the paper |
+| Theorems 9, 10 | as in the paper, with real degrees and the weight of Theorem 10 corrected (A.4, A.6) |
+| Theorem 11 (= 2) | as in the paper, with real degrees and (25) for fixed `R` (A.5, A.7) |
+| Local Weyl law, Lemma 1, Bernstein's inequality | quoted in the paper; proved here (C.4, C.5) |
+| Spheres | spherical harmonics, as in the paper |
+| Real projective spaces | as a quotient of the sphere, instead of Jacobi polynomials (C.6, A.10) |
+| Tori | trigonometric functions, as in the paper |
+| Products | as in the paper, with another constant (A.9) |
+
+The complex and quaternionic projective spaces and the Klein bottle, whose product property is stated in Section 5.3, are not formalized: no Riemannian metric on them was found in Tau Ceti. The argument of C.6 would reduce them to the spheres and to a torus.

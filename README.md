@@ -12,7 +12,23 @@ the product property `E_L · E_{εL} ⊂ E_{L(1+Cε)}`.
 
 ## What is proved
 
-STATUS-TABLE
+All the theorems, propositions and lemmas of the paper, with complete proofs: no `sorry`, no axioms beyond `propext`, `Classical.choice`, `Quot.sound`, and **no hypothesis taken from the literature**. The results that the paper quotes (the local Weyl law, the decay of the smoothed kernels, Bernstein's inequality) are proved too.
+
+| Paper | Lean | File |
+|---|---|---|
+| Theorem 1 (= 8): density conditions | `BL.Final.theorem1_sampling`, `BL.Final.theorem1_interpolation` | `Final.lean` |
+| Theorem 2 (= 11): equidistribution of the Fekete points | `BL.Final.theorem2` | `Final.lean` |
+| Theorems 3–7, Propositions 1, 2 | `BL.Final.theorem3`, …, `BL.Final.theorem7`, `BL.Final.proposition1`, `BL.Final.proposition2` | `Final.lean` |
+| Theorems 9, 10 | `BL.Final.theorem9`, `BL.Final.theorem10` | `Final.lean` |
+| Existence and uniqueness of the volume | `BL.Final.existsUnique_isVolume` | `Final.lean` |
+| Lemmas 2–7, Proposition 3 | `BL.IsInterpolating.lemma2`, `BL.SpectralSystem.IsLocalized.lemma3`, …, `.lemma7`, `.proposition3` | `Interpolation.lean`, `Technical.lean`, `Concentration.lean` |
+| Lemma 1, local Weyl law | `BL.SpectralSystem.IsLaplace.isLocalized` | `Manifold/Localized.lean` |
+| Remarks 2, 3 | `BL.SpectralSystem.IsLocalized.remark2`, `.remark3` | `Remarks.lean` |
+| Section 5.3: spheres, real projective spaces, flat tori, products | `BL.isAdmissible_sphere`, `BL.isAdmissible_realProjectiveSpace`, `BL.isAdmissible_flatTorus`, `BL.IsAdmissible.prod` | `Examples/`, `Manifold/Admissible.lean` |
+
+The lemmas, Proposition 3 and the remarks are stated for spectral systems with localized kernels, and `isLocalized` shows that a compact manifold gives such a system.
+
+Not proved: the product property of the complex and quaternionic projective spaces and of the Klein bottle (Section 5.3; for the Klein bottle the paper only says that the computations are similar).
 
 ## Statements
 
@@ -30,7 +46,7 @@ STATUS-TABLE
 | `BeurlingLandau/` | the formalization. Layer A (`*.lean`): the arguments of the paper for a localized spectral system. Layer B (`Manifold/`): the kernel estimates and the local Weyl law on manifolds, and the theorems. `Examples/`: Section 5.3 |
 | `BLChallenge.lean`, `BLSolution.lean`, `comparator/` | self-contained statements of the main results and the comparator check |
 | `blueprint/` | design and one detailed proof document per module |
-| `reviews/` | independent reviews: paper audit (rv0), scaffold (rv1, rv2) |
+| `reviews/` | independent reviews: paper audit (rv0), scaffold (rv1, rv2), final statements (rv3) |
 | `NOTEBOOK.md` | errors, gaps, clarifications and simplifications found in the paper |
 | `fixed/` | the corrected paper (the TeX and the red-marked version are kept locally) |
 

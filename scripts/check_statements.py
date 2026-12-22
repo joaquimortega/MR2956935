@@ -60,6 +60,13 @@ APPROVED: dict[str, str] = {
     "exists_heat_error_le": "two redundant hypotheses on the cut-off function removed",
     "trace_lower": "unused hypothesis 0 < R removed",
     "trace_upper": "unused hypothesis 0 < R removed",
+    "IsInterpolating.lemma2": "unused instance argument removed",
+    "isVolume_iff": "unused instance argument removed",
+    "integrable_of_continuous": "private; replaced by integrable_of_continuous_compact",
+    "integrable_K_diag": "private; now public in Basics",
+    "continuous_K": "private; now public in Basics",
+    "continuous_kernel_right": "private; now public in Basics",
+    "continuous_decay": "private; replaced by continuous_decay_dist",
 }
 
 # Statements of the whole target tree, to recognise a declaration moved to another file (for

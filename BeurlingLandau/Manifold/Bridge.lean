@@ -7,7 +7,6 @@ module
 
 public import BeurlingLandau.Coordinates
 public import BeurlingLandau.Manifold.Setup
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 
 /-!
 # The definitions in coordinates agree with those of Tau Ceti
@@ -16,9 +15,9 @@ The Laplacian, the volume and the space `E_L` of `BeurlingLandau.Coordinates` ar
 `div grad`, the Riemannian volume and `BL.bandlimited`.
 
 ## Implementation notes
-The proof of `laplacian_eq` applies Tau Ceti's coordinate formula for the divergence to the
-gradient; its computation of the coefficients of the gradient is the one of
-`BL.exists_laplaceBeltrami_chart`.
+
+The proof of `laplacian_eq` uses the divergence form of the Laplacian in a chart,
+`BL.sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix`.
 -/
 
 @[expose] public section
@@ -51,97 +50,34 @@ theorem metricMatrix_eq (α : M) {y : E} (hy : y ∈ (extChartAt I α).target) :
   simp only [metricMatrix, Matrix.of_apply, h]
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The density in coordinates is the density of the Riemannian volume. -/
 theorem density_eq (α : M) {y : E} (hy : y ∈ (extChartAt I α).target) :
     density I α y = chartVolumeDensity (I := I) α ((extChartAt I α).symm y) := by
   rw [density, metricMatrix_eq α hy, chartVolumeDensity_def]
 
+/-- The Laplacian in coordinates is `div grad` on smooth functions. -/
 theorem laplacian_eq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) :
     laplacian I f x = laplaceBeltrami I f x := by
   have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-  have : IsManifold I (1 + 1) M := by rw [one_add_one_eq_two]; infer_instance
-  have : IsManifold I (((⊤ : ℕ∞) : ℕ∞ω) + 1) M := by
-    simpa using (inferInstance : IsManifold I ((⊤ : ℕ∞) : ℕ∞ω) M)
-  set φ := extChartAt I x with hφ
-  set z := φ x with hz_def
-  set bs := finBasis ℝ E
-  set ρ : M → ℝ := chartVolumeDensity (I := I) x
-  set g := fun y ↦ chartInvGramMatrix (I := I) x y
-  set A : Fin (finrank ℝ E) → Fin (finrank ℝ E) → E → ℝ :=
-    fun k j w ↦ ρ (φ.symm w) * g (φ.symm w) k j
-  set F : E → ℝ := f ∘ φ.symm
-  set D : Fin (finrank ℝ E) → E → ℝ := fun j w ↦ fderiv ℝ F w (bs j)
-  have hopen : IsOpen φ.target := isOpen_extChartAt_target x
-  have hz : z ∈ φ.target := mem_extChartAt_target x
-  have hzx : φ.symm z = x := extChartAt_to_inv x
-  have hbase : Set.MapsTo φ.symm φ.target (trivializationAt E (TangentSpace I) x).baseSet :=
-    fun w hw ↦ by
-      rw [TangentBundle.trivializationAt_baseSet]
-      exact extChartAt_symm_mem_chart_source hw
-  have hA (k j) : ContDiffOn ℝ ∞ (A k j) φ.target := by
-    have hsymm : ContMDiffOn 𝓘(ℝ, E) I ∞ φ.symm φ.target := contMDiffOn_extChartAt_symm x
-    have hρ : ContMDiffOn I 𝓘(ℝ) ∞ ρ (trivializationAt E (TangentSpace I) x).baseSet :=
-      contMDiffOn_chartVolumeDensity (I := I) (n := ∞) x
-    have hg : ContMDiffOn I 𝓘(ℝ) ∞ (fun y ↦ g y k j)
-        (trivializationAt E (TangentSpace I) x).baseSet :=
-      contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) x k j
-    exact ((hρ.comp hsymm hbase).contDiffOn).mul (hg.comp hsymm hbase).contDiffOn
-  have hsymm : ContMDiffAt 𝓘(ℝ, E) I 2 φ.symm z :=
-    ((contMDiffOn_extChartAt_symm (n := ∞) x).contMDiffAt (hopen.mem_nhds hz)).of_le h2
-  have hF2 : ContDiffAt ℝ 2 F z := ((hf.of_le h2 (φ.symm z)).comp z hsymm).contDiffAt
-  have hDd (j) : DifferentiableAt ℝ (D j) z :=
-    ((hF2.fderiv_right (m := 1) (by rw [one_add_one_eq_two])).differentiableAt
-      one_ne_zero).clm_apply (differentiableAt_const _)
-  have hAd (k j) : DifferentiableAt ℝ (A k j) z :=
-    ((hA k j).differentiableOn (by simp)).differentiableAt (hopen.mem_nhds hz)
-  have hX : MDiffAt (T% (mgradient I f)) (φ.symm z) :=
-    (contMDiffAt_mgradient (I := I) (n := 1)
-      (by rw [one_add_one_eq_two]; exact hf.of_le h2 (φ.symm z))).mdifferentiableAt one_ne_zero
-  -- the coefficients of the gradient near `z`
-  have hflux (k) : bs.chartFlux ρ x (mgradient I f) k =ᶠ[𝓝 z]
-      fun w ↦ ∑ j, A k j w * D j w := by
-    filter_upwards [hopen.mem_nhds hz] with w hw
-    have hsrc : φ.symm w ∈ (chartAt H x).source := extChartAt_symm_mem_chart_source hw
-    have hfr (j) : mvfderiv I f (φ.symm w)
-        (chartLocalFrame (I := I) x j (φ.symm w)) = D j w := by
-      have := bs.fderivWithin_comp_extChartAt_symm_apply (I := I) x hw f j
-      rw [I.range_eq_univ, fderivWithin_univ] at this
-      rw [chartLocalFrame_def]
-      exact this.symm
-    have hcoeff : (trivializationAt E (TangentSpace I) x).localFrameCoeff I bs k (φ.symm w)
-        (mgradient I f (φ.symm w)) = ∑ j, g (φ.symm w) k j * D j w := by
-      have hmem := hbase hw
-      rw [mgradient_def, rieszDual_eq_sum_chartLocalFrame (I := I) x hsrc, map_sum]
-      simp only [map_smul, smul_eq_mul, hfr]
-      have hδ (i) : (trivializationAt E (TangentSpace I) x).localFrameCoeff I bs k (φ.symm w)
-          (chartLocalFrame (I := I) x i (φ.symm w)) = if i = k then 1 else 0 := by
-        rw [chartLocalFrame_def,
-          (trivializationAt E (TangentSpace I) x).localFrameCoeff_apply_of_mem_baseSet bs hmem
-            ((trivializationAt E (TangentSpace I) x).localFrame bs i) k,
-          (trivializationAt E (TangentSpace I) x).localFrame_apply_of_mem_baseSet bs hmem]
-        simp [Finsupp.single_apply]
-      simp only [hδ, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-      rfl
-    rw [bs.chartFlux_apply_of_mem ρ k hw, hcoeff, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ (mul_assoc _ _ _).symm
-  have hder (k) : fderiv ℝ (bs.chartFlux ρ x (mgradient I f) k) z (bs k) =
-      ∑ j, fderiv ℝ (fun w ↦ A k j w * D j w) z (bs k) := by
-    rw [(hflux k).fderiv_eq, fderiv_fun_sum (A := fun j w ↦ A k j w * D j w)
-      fun j _ ↦ (hAd k j).mul (hDd j), sum_apply]
+  have hz : extChartAt I x x ∈ (extChartAt I x).target := mem_extChartAt_target x
   have hterm (i j) : (fun w ↦ density I x w * (metricMatrix I x w)⁻¹ i j *
-      fderiv ℝ (f ∘ (extChartAt I x).symm) w (finBasis ℝ E j)) =ᶠ[𝓝 z]
-      fun w ↦ A i j w * D j w := by
-    filter_upwards [hopen.mem_nhds hz] with w hw
+      fderiv ℝ (f ∘ (extChartAt I x).symm) w (finBasis ℝ E j)) =ᶠ[𝓝 (extChartAt I x x)]
+      fun w ↦ chartVolumeDensity (I := I) x ((extChartAt I x).symm w) *
+        chartInvGramMatrix (I := I) x ((extChartAt I x).symm w) i j *
+        fderiv ℝ (f ∘ (extChartAt I x).symm) w (finBasis ℝ E j) := by
+    filter_upwards [(isOpen_extChartAt_target x).mem_nhds hz] with w hw
     rw [density_eq x hw, metricMatrix_eq x hw, ← chartInvGramMatrix_def]
-  have hdiv := sum_fderiv_chartFlux_eq_chartVolumeDensity_mul_divergence (I := I) x hz hX
-  rw [Finset.sum_congr rfl fun k _ ↦ hder k, ← laplaceBeltrami_def] at hdiv
-  have hρ0 : ρ (φ.symm z) ≠ 0 := (chartVolumeDensity_pos (I := I) x (hbase hz)).ne'
-  rw [laplacian, ← hφ, ← hz_def, density_eq x hz]
   have hsum := Finset.sum_congr (s₁ := Finset.univ) rfl fun i _ ↦
     Finset.sum_congr (s₁ := Finset.univ) rfl fun j _ ↦
-      congrArg (fun T : E →L[ℝ] ℝ ↦ T (bs i)) (hterm i j).fderiv_eq
-  rw [hsum, hdiv, inv_mul_cancel_left₀ hρ0, hzx]
+      congrArg (fun T : E →L[ℝ] ℝ ↦ T (finBasis ℝ E i)) (hterm i j).fderiv_eq
+  have hρ0 : chartVolumeDensity (I := I) x ((extChartAt I x).symm (extChartAt I x x)) ≠ 0 :=
+    (chartVolumeDensity_pos (I := I) x (extChartAt_symm_mem_baseSet x hz)).ne'
+  rw [laplacian, density_eq x hz, hsum,
+    sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix x hz (hf.of_le h2 _),
+    inv_mul_cancel_left₀ hρ0, extChartAt_to_inv x]
 
 variable (I M) in
+/-- The space `E_L` defined in coordinates is `bandlimited I M L`. -/
 theorem eigenspaces_eq : eigenspaces I M = bandlimited I M := by
   funext L
   unfold eigenspaces bandlimited
@@ -151,7 +87,7 @@ theorem eigenspaces_eq : eigenspaces I M = bandlimited I M := by
   simp only [laplacian_eq hu]
 
 /-- The Riemannian volume is the only measure with `dV = |g|^{1/2} dx` in each chart. -/
-theorem isVolume_iff [T2Space M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+theorem isVolume_iff [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
     {μ : Measure M} : IsVolume I μ ↔ μ = riemannianVolume I M := by
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩

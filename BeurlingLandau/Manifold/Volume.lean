@@ -6,10 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import BeurlingLandau.Manifold.Setup
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Distortion
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.LocalBallComparison
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
@@ -20,11 +18,12 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 The volume of small balls, uniformly in the centre, and the volume of annuli.
 
 ## Implementation notes
+
 The bounds on small balls follow from the norm bounds on the differential of the exponential map
-near each centre and `IsLocalDiffeomorphOn.riemannianVolume_eball_bounds_of_norm_mfderiv`.
-For the annuli no orthonormal frame is used: the exponential map is read in the trivialization of
-the tangent bundle, and the Haar measure of the annuli of the (varying) norms of the tangent
-spaces is computed by scaling.
+near each centre and `IsLocalDiffeomorphOn.riemannianVolume_eball_bounds_of_norm_mfderiv`. For the
+annuli no orthonormal frame is used: the exponential map is read in the trivialization of the
+tangent bundle, and the Haar measure of the annuli of the (varying) norms of the tangent spaces is
+computed by scaling.
 -/
 
 @[expose] public section
@@ -43,8 +42,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M]
 
-/-- Near each point, small balls have volume between `C ^ (-2m)` and `C ^ (2m)` times the
-Euclidean volume. -/
+/-- Near each point, small balls have volume between `C ^ (-2m)` and `C ^ (2m)` times the Euclidean
+volume. -/
 private theorem exists_nhds_volume_ball (p : M) {C : ℝ≥0} (hC : 1 < C) :
     ∃ U ∈ 𝓝 p, ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ y ∈ U, ∀ r : ℝ, 0 < r → r < r₀ →
       (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 1)).toReal * r ^ finrank ℝ E
@@ -123,6 +122,7 @@ private theorem exists_nhds_volume_ball (p : M) {C : ℝ≥0} (hC : 1 < C) :
     linarith
 
 variable (I M) in
+/-- `vol (B(z, r)) = c₀ r^m + o(r^m)`, uniformly in `z`. -/
 theorem exists_volume_ball :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ η : ℝ, 0 < η → ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ r : ℝ, 0 < r → r < r₀ → ∀ z : M,
       |(riemannianVolume I M).real (Metric.ball z r) - c₀ * r ^ finrank ℝ E| ≤
@@ -167,8 +167,8 @@ theorem exists_volume_ball :
   constructor <;> linarith
 
 omit [IsRiemannianManifold I M] [I.Boundaryless] in
-/-- The volume of a part of a compact subset of a chart source is controlled by the Haar measure
-of its image in the chart. -/
+/-- The volume of a part of a compact subset of a chart source is controlled by the Haar measure of
+its image in the chart. -/
 private theorem exists_volume_le_addHaar_image [MeasurableSpace E] [BorelSpace E] (α : M)
     {K : Set M} (hK : IsCompact K) (hKs : K ⊆ (chartAt H α).source) :
     ∃ D : ℝ, 0 ≤ D ∧ ∀ S : Set M, MeasurableSet S → S ⊆ K →
@@ -232,6 +232,178 @@ private theorem addHaar_annulus_le [MeasurableSpace E] [BorelSpace E] (μ : Meas
   calc (r + t) ^ m - r ^ m ≤ t * m * (r + t) ^ (m - 1) := (le_abs_self _).trans h
     _ = m * t * (r + t) ^ (m - 1) := by ring
 
+omit [MeasurableSpace M] [BorelSpace M] in
+/-- The exponential map, read in the frame of the trivialization of the tangent bundle at `z₀`, is
+smooth. -/
+private theorem contMDiffOn_riemannianExp_symmL (z₀ : M) :
+    ContMDiffOn (I.prod 𝓘(ℝ, E)) I ∞
+      (fun q : M × E ↦ riemannianExp I M q.1
+        ((trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ q.1 q.2))
+      ((trivializationAt E (TangentSpace I : M → Type _) z₀).baseSet ×ˢ univ) := by
+  set e := trivializationAt E (TangentSpace I : M → Type _) z₀
+  have h1 : ContMDiffOn (I.prod 𝓘(ℝ, E)) (I.prod 𝓘(ℝ, E)) ∞
+      e.toOpenPartialHomeomorph.symm e.target := e.contMDiffOn_symm
+  rw [e.target_eq] at h1
+  refine (((contMDiffOn_riemannianExp_tangentBundle (I := I) (M := M)).comp h1
+    fun q _ ↦ ?_)).congr fun q hq ↦ ?_
+  · simp only [mem_preimage, mem_ofPred_eq, expDomain_eq_univ_of_completeSpace, mem_univ]
+  · have : e.toOpenPartialHomeomorph.symm q = ⟨q.1, e.symm q.1 q.2⟩ :=
+      (e.mk_symm hq.1 q.2).symm
+    rw [Function.comp_apply, this]
+    exact congrArg (riemannianExp I M q.1) (e.symmL_apply hq.1 q.2)
+
+/-- A uniform bound for the Haar measure of the images of a smooth family of maps, on a compact set
+of parameters and points. -/
+private theorem exists_addHaar_image_prodMk_le [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
+    [μ.IsAddHaarMeasure] {G : E × E → E} {W Q : Set (E × E)} (hW : IsOpen W)
+    (hG : ContDiffOn ℝ ∞ G W) (hQ : IsCompact Q) (hQW : Q ⊆ W) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (y : E) (A : Set E), MeasurableSet A → (∀ a ∈ A, (y, a) ∈ Q) →
+      μ ((fun a ↦ G (y, a)) '' A) ≤ ENNReal.ofReal C * μ A := by
+  set δ : E × E → ℝ := fun q ↦
+    |((fderiv ℝ G q).comp (ContinuousLinearMap.inr ℝ E E)).det|
+  have hδc : ContinuousOn δ W := by
+    have h1 := hG.continuousOn_fderiv_of_isOpen hW (by simp)
+    have h2 : Continuous fun T : E × E →L[ℝ] E ↦
+        |(T.comp (ContinuousLinearMap.inr ℝ E E)).det| :=
+      (ContinuousLinearMap.continuous_det.comp
+        (continuous_id.clm_comp continuous_const)).abs
+    exact h2.comp_continuousOn h1
+  obtain ⟨Δ, hΔ⟩ := hQ.exists_bound_of_continuousOn (hδc.mono hQW)
+  refine ⟨max Δ 0, le_max_right _ _, fun y A hA hAQ ↦ ?_⟩
+  have hderiv (a : E) (ha : a ∈ A) : HasFDerivWithinAt (fun a ↦ G (y, a))
+      ((fderiv ℝ G (y, a)).comp (ContinuousLinearMap.inr ℝ E E)) A a := by
+    have h1 : HasFDerivAt G (fderiv ℝ G (y, a)) (y, a) :=
+      ((hG.contDiffAt (hW.mem_nhds (hQW (hAQ a ha)))).differentiableAt (by simp)).hasFDerivAt
+    exact (h1.comp a (hasFDerivAt_prodMk_right y a)).hasFDerivWithinAt
+  refine (MeasureTheory.addHaar_image_le_lintegral_abs_det_fderiv μ hA hderiv).trans ?_
+  rw [← setLIntegral_const]
+  refine setLIntegral_mono measurable_const fun a ha ↦ ENNReal.ofReal_le_ofReal ?_
+  exact ((Real.le_norm_self _).trans (hΔ _ (hAQ a ha))).trans (le_max_left _ _)
+
+omit [MeasurableSpace M] [BorelSpace M] in
+/-- Every point is the image, under the exponential map at `z` read in the frame of the
+trivialization at `z₀`, of a vector whose norm is the distance to `z`. -/
+private theorem exists_norm_symmL_eq_dist (z₀ : M) {z : M}
+    (hz : z ∈ (trivializationAt E (TangentSpace I : M → Type _) z₀).baseSet) {B : ℝ} (hB : 0 ≤ B)
+    (hnorm : ∀ a : E,
+      ‖a‖ ≤ B * ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖) (x : M) :
+    ∃ a : E, ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖ = dist z x ∧
+      a ∈ Metric.closedBall 0 (B * Metric.diam (univ : Set M)) ∧
+      riemannianExp I M z ((trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a) =
+        x := by
+  set e := trivializationAt E (TangentSpace I : M → Type _) z₀
+  obtain ⟨v, hv, hvn⟩ := exists_riemannianExp_eq_and_norm_eq_dist (I := I) (p := z)
+    (expDomain_eq_univ_of_completeSpace z) x
+  set a := e.continuousLinearMapAt ℝ z v
+  have hav : e.symmL ℝ z a = v := e.symmL_continuousLinearMapAt hz v
+  refine ⟨a, by rw [hav, hvn], ?_, by rw [hav, hv]⟩
+  rw [mem_closedBall_zero_iff]
+  refine (hnorm a).trans (mul_le_mul_of_nonneg_left ?_ hB)
+  rw [hav, hvn]
+  exact Metric.dist_le_diam_of_mem isCompact_univ.isBounded (mem_univ _) (mem_univ _)
+
+/-- The part of an annulus centred near `z₀` that lies in a compact ball around `α` has volume
+bounded by the Haar measure of the corresponding annulus in the tangent space. -/
+private theorem exists_volume_annulus_inter_le [MeasurableSpace E] [BorelSpace E] (z₀ α : M)
+    {σ : ℝ} (hσ : Metric.closedBall α σ ⊆ (chartAt H α).source) {N : Set M} (hNcpt : IsCompact N)
+    (hNbase : N ⊆ (trivializationAt E (TangentSpace I : M → Type _) z₀).baseSet)
+    (hNφ : N ⊆ (extChartAt I z₀).source) {B : ℝ} (hB : 0 < B)
+    (hnorm : ∀ z ∈ N, ∀ a : E,
+      ‖a‖ ≤ B * ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ z ∈ N, ∀ r t : ℝ, 0 ≤ r → 0 < t →
+      riemannianVolume I M ((Metric.ball z (r + t) \ Metric.ball z r) ∩ Metric.closedBall α σ) ≤
+        ENNReal.ofReal c * (finBasis ℝ E).addHaar
+          {a | r ≤ ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖ ∧
+            ‖(trivializationAt E (TangentSpace I : M → Type _) z₀).symmL ℝ z a‖ < r + t} := by
+  set e := trivializationAt E (TangentSpace I : M → Type _) z₀
+  set φ := extChartAt I z₀
+  set μ := (finBasis ℝ E).addHaar
+  -- the exponential map in the frame of the trivialization
+  set F : M × E → M := fun q ↦ riemannianExp I M q.1 (e.symmL ℝ q.1 q.2)
+  have hFsm : ContMDiffOn (I.prod 𝓘(ℝ, E)) I ∞ F (e.baseSet ×ˢ univ) :=
+    contMDiffOn_riemannianExp_symmL z₀
+  set R := B * Metric.diam (univ : Set M)
+  set K := Metric.closedBall α σ
+  have hKcpt : IsCompact K := Metric.isClosed_closedBall.isCompact
+  set ψ := extChartAt I α with hψ
+  obtain ⟨D, hD0, hD⟩ := exists_volume_le_addHaar_image (I := I) α hKcpt hσ
+  have hKψ : K ⊆ ψ.source := by
+    rw [hψ, extChartAt_source]
+    exact hσ
+  -- the exponential map read in the charts
+  set G : E × E → E := fun q ↦ ψ (F (φ.symm q.1, q.2)) with hG
+  set W : Set (E × E) := (φ.target ∩ φ.symm ⁻¹' e.baseSet) ×ˢ univ ∩
+    (fun q ↦ F (φ.symm q.1, q.2)) ⁻¹' ψ.source with hW
+  set V : Set (E × E) := (φ.target ∩ φ.symm ⁻¹' e.baseSet) ×ˢ univ
+  have hVo : IsOpen V :=
+    ((continuousOn_extChartAt_symm z₀).isOpen_inter_preimage (isOpen_extChartAt_target z₀)
+      e.open_baseSet).prod isOpen_univ
+  have hin : ContMDiffOn 𝓘(ℝ, E × E) (I.prod 𝓘(ℝ, E)) ∞
+      (fun q : E × E ↦ (φ.symm q.1, q.2)) V := by
+    refine ContMDiffOn.prodMk ?_ ?_
+    · exact (contMDiffOn_extChartAt_symm (I := I) z₀).comp
+        contDiff_fst.contMDiff.contMDiffOn fun q hq ↦ hq.1.1
+    · exact contDiff_snd.contMDiff.contMDiffOn
+  have hFG : ContMDiffOn 𝓘(ℝ, E × E) I ∞ (fun q ↦ F (φ.symm q.1, q.2)) V :=
+    hFsm.comp hin fun q hq ↦ ⟨hq.1.2, mem_univ _⟩
+  have hWo : IsOpen W :=
+    hFG.continuousOn.isOpen_inter_preimage hVo (isOpen_extChartAt_source α)
+  have hGsm : ContDiffOn ℝ ∞ G W := by
+    rw [← contMDiffOn_iff_contDiffOn]
+    refine (contMDiffOn_extChartAt (I := I) (x := α)).comp (hFG.mono inter_subset_left)
+      fun q hq ↦ ?_
+    have := hq.2
+    rwa [mem_preimage, hψ, extChartAt_source] at this
+  set Q : Set (E × E) := (φ '' N) ×ˢ Metric.closedBall 0 R ∩
+    (fun q ↦ F (φ.symm q.1, q.2)) ⁻¹' K
+  have hφN : IsCompact (φ '' N) :=
+    hNcpt.image_of_continuousOn ((continuousOn_extChartAt z₀).mono hNφ)
+  have hsubV : (φ '' N) ×ˢ Metric.closedBall (0 : E) R ⊆ V := by
+    rintro ⟨y, a⟩ ⟨⟨z, hz, rfl⟩, -⟩
+    refine ⟨⟨φ.map_source (hNφ hz), ?_⟩, mem_univ _⟩
+    rw [mem_preimage, φ.left_inv (hNφ hz)]
+    exact hNbase hz
+  have hQcpt : IsCompact Q := by
+    have h1 : IsCompact ((φ '' N) ×ˢ Metric.closedBall (0 : E) R) :=
+      hφN.prod (isCompact_closedBall _ _)
+    exact h1.of_isClosed_subset ((hFG.continuousOn.mono hsubV).preimage_isClosed_of_isClosed
+      h1.isClosed Metric.isClosed_closedBall) inter_subset_left
+  have hQW : Q ⊆ W := fun q hq ↦ ⟨hsubV hq.1, hKψ hq.2⟩
+  obtain ⟨Δ, hΔ0, hΔ⟩ := exists_addHaar_image_prodMk_le μ hWo hGsm hQcpt hQW
+  refine ⟨D * Δ, mul_nonneg hD0 hΔ0, fun z hz r t _ _ ↦ ?_⟩
+  set S := (Metric.ball z (r + t) \ Metric.ball z r) ∩ K
+  set A : Set E := {a | r ≤ ‖e.symmL ℝ z a‖ ∧ ‖e.symmL ℝ z a‖ < r + t} with hA
+  set A' : Set E := A ∩ Metric.closedBall 0 R ∩ (fun a ↦ F (z, a)) ⁻¹' K
+  have hFz : Continuous fun a ↦ F (z, a) :=
+    hFsm.continuousOn.comp_continuous (Continuous.prodMk_right z)
+      fun a ↦ ⟨hNbase hz, mem_univ _⟩
+  have hA'meas : MeasurableSet A' := by
+    refine (MeasurableSet.inter ?_ Metric.isClosed_closedBall.measurableSet).inter
+      (Metric.isClosed_closedBall.preimage hFz).measurableSet
+    have hc : Continuous fun a ↦ ‖e.symmL ℝ z a‖ := (e.symmL ℝ z).continuous.norm
+    exact (measurableSet_le measurable_const hc.measurable).inter
+      (measurableSet_lt hc.measurable measurable_const)
+  have hSmeas : MeasurableSet S :=
+    (measurableSet_ball.diff measurableSet_ball).inter Metric.isClosed_closedBall.measurableSet
+  have himage : ψ '' S ⊆ (fun a ↦ G (φ z, a)) '' A' := by
+    rintro _ ⟨x, ⟨⟨hx1, hx2⟩, hxK⟩, rfl⟩
+    rw [Metric.mem_ball, dist_comm] at hx1 hx2
+    obtain ⟨a, ha, haB, hFa⟩ := exists_norm_symmL_eq_dist (I := I) z₀ (hNbase hz) hB.le
+      (hnorm z hz) x
+    change F (z, a) = x at hFa
+    refine ⟨a, ⟨⟨?_, haB⟩, by rwa [mem_preimage, hFa]⟩, by simp only [hG, φ.left_inv (hNφ hz), hFa]⟩
+    rw [hA, mem_ofPred_eq, ha]
+    exact ⟨not_lt.1 hx2, hx1⟩
+  have hmemQ (a : E) (ha : a ∈ A') : (φ z, a) ∈ Q := by
+    refine ⟨⟨mem_image_of_mem _ hz, ha.1.2⟩, ?_⟩
+    rw [mem_preimage, φ.left_inv (hNφ hz)]
+    exact ha.2
+  have h2 := hΔ (φ z) A' hA'meas hmemQ
+  rw [ENNReal.ofReal_mul hD0, mul_assoc]
+  refine (hD S hSmeas inter_subset_right).trans (mul_le_mul_right ?_ _)
+  exact (measure_mono himage).trans (h2.trans
+    (mul_le_mul_right (measure_mono (inter_subset_left.trans inter_subset_left)) _))
+
 /-- The volume of the annuli centred near a given point. -/
 private theorem exists_nhds_volume_annulus_le (hm : 1 ≤ finrank ℝ E) (z₀ : M) :
     ∃ N ∈ 𝓝 z₀, ∃ C : ℝ, 0 ≤ C ∧ ∀ z ∈ N, ∀ r t : ℝ, 0 ≤ r → 0 < t →
@@ -258,135 +430,14 @@ private theorem exists_nhds_volume_annulus_le (hm : 1 ≤ finrank ℝ E) (z₀ :
       _ ≤ ‖e.continuousLinearMapAt ℝ z‖ * ‖e.symmL ℝ z a‖ := ContinuousLinearMap.le_opNorm _ _
       _ ≤ B * ‖e.symmL ℝ z a‖ :=
           mul_le_mul_of_nonneg_right (hρsub hz).1.1.le (norm_nonneg _)
-  -- the exponential map in the frame of the trivialization
-  set F : M × E → M := fun q ↦ riemannianExp I M q.1 (e.symmL ℝ q.1 q.2) with hF
-  have hFsm : ContMDiffOn (I.prod 𝓘(ℝ, E)) I ∞ F (e.baseSet ×ˢ univ) := by
-    have h1 : ContMDiffOn (I.prod 𝓘(ℝ, E)) (I.prod 𝓘(ℝ, E)) ∞
-        e.toOpenPartialHomeomorph.symm e.target := e.contMDiffOn_symm
-    rw [e.target_eq] at h1
-    refine (((contMDiffOn_riemannianExp_tangentBundle (I := I) (M := M)).comp h1
-      fun q _ ↦ ?_)).congr fun q hq ↦ ?_
-    · simp only [mem_preimage, mem_ofPred_eq, expDomain_eq_univ_of_completeSpace, mem_univ]
-    · have : e.toOpenPartialHomeomorph.symm q = ⟨q.1, e.symm q.1 q.2⟩ :=
-        (e.mk_symm hq.1 q.2).symm
-      rw [Function.comp_apply, this]
-      simp only [hF, e.symmL_apply hq.1]
-  set R := B * Metric.diam (univ : Set M)
   -- a finite cover by compact subsets of chart sources
   have hK (α : M) : ∃ σ > 0, Metric.closedBall α σ ⊆ (chartAt H α).source :=
     Metric.nhds_basis_closedBall.mem_iff.1 (chart_source_mem_nhds H α)
   choose σ hσ hσsub using hK
   obtain ⟨s, -, hs⟩ := isCompact_univ.elim_nhds_subcover (fun α : M ↦ Metric.closedBall α (σ α))
     fun α _ ↦ Metric.closedBall_mem_nhds _ (hσ α)
-  have hpiece (α : M) : ∃ c : ℝ, 0 ≤ c ∧ ∀ z ∈ N, ∀ r t : ℝ, 0 ≤ r → 0 < t →
-      riemannianVolume I M ((Metric.ball z (r + t) \ Metric.ball z r) ∩ Metric.closedBall α (σ α)) ≤
-        ENNReal.ofReal c * μ {a | r ≤ ‖e.symmL ℝ z a‖ ∧ ‖e.symmL ℝ z a‖ < r + t} := by
-    set K := Metric.closedBall α (σ α)
-    have hKcpt : IsCompact K := Metric.isClosed_closedBall.isCompact
-    set ψ := extChartAt I α with hψ
-    obtain ⟨D, hD0, hD⟩ := exists_volume_le_addHaar_image (I := I) α hKcpt (hσsub α)
-    have hKψ : K ⊆ ψ.source := by
-      rw [hψ, extChartAt_source]
-      exact hσsub α
-    -- the exponential map read in the charts
-    set G : E × E → E := fun q ↦ ψ (F (φ.symm q.1, q.2)) with hG
-    set W : Set (E × E) := (φ.target ∩ φ.symm ⁻¹' e.baseSet) ×ˢ univ ∩
-      (fun q ↦ F (φ.symm q.1, q.2)) ⁻¹' ψ.source with hW
-    set V : Set (E × E) := (φ.target ∩ φ.symm ⁻¹' e.baseSet) ×ˢ univ
-    have hVo : IsOpen V :=
-      ((continuousOn_extChartAt_symm z₀).isOpen_inter_preimage (isOpen_extChartAt_target z₀)
-        e.open_baseSet).prod isOpen_univ
-    have hin : ContMDiffOn 𝓘(ℝ, E × E) (I.prod 𝓘(ℝ, E)) ∞
-        (fun q : E × E ↦ (φ.symm q.1, q.2)) V := by
-      refine ContMDiffOn.prodMk ?_ ?_
-      · exact (contMDiffOn_extChartAt_symm (I := I) z₀).comp
-          contDiff_fst.contMDiff.contMDiffOn fun q hq ↦ hq.1.1
-      · exact contDiff_snd.contMDiff.contMDiffOn
-    have hFG : ContMDiffOn 𝓘(ℝ, E × E) I ∞ (fun q ↦ F (φ.symm q.1, q.2)) V :=
-      hFsm.comp hin fun q hq ↦ ⟨hq.1.2, mem_univ _⟩
-    have hWo : IsOpen W :=
-      hFG.continuousOn.isOpen_inter_preimage hVo (isOpen_extChartAt_source α)
-    have hGsm : ContDiffOn ℝ ∞ G W := by
-      rw [← contMDiffOn_iff_contDiffOn]
-      refine (contMDiffOn_extChartAt (I := I) (x := α)).comp (hFG.mono inter_subset_left)
-        fun q hq ↦ ?_
-      have := hq.2
-      rwa [mem_preimage, hψ, extChartAt_source] at this
-    set δ : E × E → ℝ := fun q ↦
-      |((fderiv ℝ G q).comp (ContinuousLinearMap.inr ℝ E E)).det|
-    have hδc : ContinuousOn δ W := by
-      have h1 := hGsm.continuousOn_fderiv_of_isOpen hWo (by simp)
-      have h2 : Continuous fun T : E × E →L[ℝ] E ↦
-          |(T.comp (ContinuousLinearMap.inr ℝ E E)).det| :=
-        (ContinuousLinearMap.continuous_det.comp
-          (continuous_id.clm_comp continuous_const)).abs
-      exact h2.comp_continuousOn h1
-    set Q : Set (E × E) := (φ '' N) ×ˢ Metric.closedBall 0 R ∩
-      (fun q ↦ F (φ.symm q.1, q.2)) ⁻¹' K
-    have hφN : IsCompact (φ '' N) :=
-      hNcpt.image_of_continuousOn ((continuousOn_extChartAt z₀).mono hNφ)
-    have hsubV : (φ '' N) ×ˢ Metric.closedBall (0 : E) R ⊆ V := by
-      rintro ⟨y, a⟩ ⟨⟨z, hz, rfl⟩, -⟩
-      refine ⟨⟨φ.map_source (hNφ hz), ?_⟩, mem_univ _⟩
-      rw [mem_preimage, φ.left_inv (hNφ hz)]
-      exact hNbase hz
-    have hQcpt : IsCompact Q := by
-      have h1 : IsCompact ((φ '' N) ×ˢ Metric.closedBall (0 : E) R) :=
-        hφN.prod (isCompact_closedBall _ _)
-      exact h1.of_isClosed_subset ((hFG.continuousOn.mono hsubV).preimage_isClosed_of_isClosed
-        h1.isClosed Metric.isClosed_closedBall) inter_subset_left
-    have hQW : Q ⊆ W := fun q hq ↦ ⟨hsubV hq.1, hKψ hq.2⟩
-    obtain ⟨Δ, hΔ⟩ := hQcpt.exists_bound_of_continuousOn (hδc.mono hQW)
-    refine ⟨D * max Δ 0, mul_nonneg hD0 (le_max_right _ _), fun z hz r t _ _ ↦ ?_⟩
-    set S := (Metric.ball z (r + t) \ Metric.ball z r) ∩ K
-    set A : Set E := {a | r ≤ ‖e.symmL ℝ z a‖ ∧ ‖e.symmL ℝ z a‖ < r + t} with hA
-    set A' : Set E := A ∩ Metric.closedBall 0 R ∩ (fun a ↦ F (z, a)) ⁻¹' K
-    have hFz : Continuous fun a ↦ F (z, a) :=
-      hFsm.continuousOn.comp_continuous (Continuous.prodMk_right z)
-        fun a ↦ ⟨hNbase hz, mem_univ _⟩
-    have hA'meas : MeasurableSet A' := by
-      refine (MeasurableSet.inter ?_ Metric.isClosed_closedBall.measurableSet).inter
-        (Metric.isClosed_closedBall.preimage hFz).measurableSet
-      have hc : Continuous fun a ↦ ‖e.symmL ℝ z a‖ := (e.symmL ℝ z).continuous.norm
-      exact (measurableSet_le measurable_const hc.measurable).inter
-        (measurableSet_lt hc.measurable measurable_const)
-    have hSmeas : MeasurableSet S :=
-      (measurableSet_ball.diff measurableSet_ball).inter Metric.isClosed_closedBall.measurableSet
-    have himage : ψ '' S ⊆ (fun a ↦ G (φ z, a)) '' A' := by
-      rintro _ ⟨x, ⟨⟨hx1, hx2⟩, hxK⟩, rfl⟩
-      obtain ⟨v, hv, hvn⟩ := exists_riemannianExp_eq_and_norm_eq_dist (I := I) (p := z)
-        (expDomain_eq_univ_of_completeSpace z) x
-      set a := e.continuousLinearMapAt ℝ z v with ha
-      have hav : e.symmL ℝ z a = v := e.symmL_continuousLinearMapAt (hNbase hz) v
-      have hFa : F (z, a) = x := by simp only [hF, hav, hv]
-      rw [Metric.mem_ball, dist_comm, ← hvn] at hx1 hx2
-      refine ⟨a, ⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
-      · rw [hA, mem_ofPred_eq, hav]
-        exact ⟨not_lt.1 hx2, hx1⟩
-      · rw [mem_closedBall_zero_iff]
-        refine (hnorm z hz a).trans (mul_le_mul_of_nonneg_left ?_ hB.le)
-        rw [hav, hvn]
-        exact Metric.dist_le_diam_of_mem isCompact_univ.isBounded (mem_univ _) (mem_univ _)
-      · rwa [mem_preimage, hFa]
-      · simp only [hG, φ.left_inv (hNφ hz), hFa]
-    have hmemQ (a : E) (ha : a ∈ A') : (φ z, a) ∈ Q := by
-      refine ⟨⟨mem_image_of_mem _ hz, ha.1.2⟩, ?_⟩
-      rw [mem_preimage, φ.left_inv (hNφ hz)]
-      exact ha.2
-    have hderiv (a : E) (ha : a ∈ A') : HasFDerivWithinAt (fun a ↦ G (φ z, a))
-        ((fderiv ℝ G (φ z, a)).comp (ContinuousLinearMap.inr ℝ E E)) A' a := by
-      have h1 : HasFDerivAt G (fderiv ℝ G (φ z, a)) (φ z, a) :=
-        ((hGsm.contDiffAt (hWo.mem_nhds (hQW (hmemQ a ha)))).differentiableAt (by simp)).hasFDerivAt
-      exact (h1.comp a (hasFDerivAt_prodMk_right (φ z) a)).hasFDerivWithinAt
-    have h2 : μ ((fun a ↦ G (φ z, a)) '' A') ≤ ENNReal.ofReal (max Δ 0) * μ A' := by
-      refine (MeasureTheory.addHaar_image_le_lintegral_abs_det_fderiv μ hA'meas hderiv).trans ?_
-      rw [← setLIntegral_const]
-      refine setLIntegral_mono measurable_const fun a ha ↦ ENNReal.ofReal_le_ofReal ?_
-      exact ((Real.le_norm_self _).trans (hΔ _ (hmemQ a ha))).trans (le_max_left _ _)
-    rw [ENNReal.ofReal_mul hD0, mul_assoc]
-    refine (hD S hSmeas inter_subset_right).trans (mul_le_mul_right ?_ _)
-    exact (measure_mono himage).trans (h2.trans
-      (mul_le_mul_right (measure_mono (inter_subset_left.trans inter_subset_left)) _))
+  have hpiece (α : M) := exists_volume_annulus_inter_le (I := I) z₀ α (hσsub α) hNcpt hNbase hNφ
+    hB hnorm
   choose c hc0 hc using hpiece
   refine ⟨N, Metric.closedBall_mem_nhds _ hρ,
     (∑ α ∈ s, c α) * (finrank ℝ E * μ.real (Metric.ball 0 B)),

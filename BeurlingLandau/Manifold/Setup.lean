@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import BeurlingLandau.Kernel
+public import BeurlingLandau.Manifold.Chart
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenbasis
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -14,13 +15,14 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 # Band-limited functions on a compact Riemannian manifold
 
 `M` is a compact (connected) Riemannian manifold without boundary, with its Riemannian distance and
-volume. The Laplacian is
-`Δ = div grad`; `bandlimited I M L` is the space `E_L` of the paper, spanned by the eigenfunctions
-`Δ u = -l² u`, `0 ≤ l ≤ L`.
+volume. The Laplacian is `Δ = div grad`; `bandlimited I M L` is the space `E_L` of the paper,
+spanned by the eigenfunctions `Δ u = -l² u`, `0 ≤ l ≤ L`.
 
 ## Implementation notes
-The index type of the spectral system of `exists_isLaplace` is a set of vectors of `L²(M)`, so it
-is taken in the universe of `M`.
+
+The index type of the spectral system of `exists_isLaplace` is a set of vectors of `L²(M)`, so it is
+taken in the universe of `M`. The formulas in charts and for finite sums that do not involve the
+spectral system are in `BeurlingLandau.Manifold.Chart`.
 -/
 
 @[expose] public section
@@ -40,14 +42,32 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-/-- The space `E_L` of the paper: the span of the (smooth) eigenfunctions of the Laplacian, `Δ u =
--l² u`, with frequency
-`0 ≤ l ≤ L`. -/
+/-- The space `E_L` of the paper: the span of the (smooth) eigenfunctions of the Laplacian,
+`Δ u = -l² u`, with frequency `0 ≤ l ≤ L`. -/
 def bandlimited (L : ℝ) : Submodule ℝ (M → ℝ) :=
   Submodule.span ℝ {u | ContMDiff I 𝓘(ℝ) ∞ u ∧ ∃ l : ℝ, 0 ≤ l ∧ l ≤ L ∧
     ∀ x, laplaceBeltrami I u x = -l ^ 2 * u x}
 
 end Def
+
+section Smooth
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- The functions of `E_L` are smooth. -/
+theorem contMDiff_of_mem_bandlimited {L : ℝ} {f : M → ℝ} (hf : f ∈ bandlimited I M L) :
+    ContMDiff I 𝓘(ℝ) ∞ f := by
+  induction hf using Submodule.span_induction with
+  | mem u hu => exact hu.1
+  | zero => exact contMDiff_const
+  | add u v _ _ hu hv => exact hu.add hv
+  | smul c u _ hu => exact (contMDiff_const (I := I) (I' := 𝓘(ℝ)) (c := c)).smul hu
+
+end Smooth
 
 universe u
 
@@ -123,6 +143,7 @@ namespace SpectralSystem.IsLaplace
 
 variable {S : SpectralSystem M (riemannianVolume I M)}
 
+/-- The space `E_L` of the spectral system is `bandlimited I M L`. -/
 theorem E_eq (h : S.IsLaplace I) (L : ℝ) : S.E L = bandlimited I M L := by
   apply le_antisymm
   · refine Submodule.span_le.2 ?_
@@ -184,15 +205,18 @@ theorem E_eq (h : S.IsLaplace I) (L : ℝ) : S.E L = bandlimited I M L := by
     rw [sub_eq_zero.1 h0]
     exact S.sum_mem_E _
 
-theorem contMDiff_of_mem (h : S.IsLaplace I) {L : ℝ} {f : M →
-    ℝ} (hf : f ∈ S.E L) : ContMDiff I 𝓘(ℝ) ∞ f := by
-  induction hf using Submodule.span_induction with
-  | mem u hu =>
-    obtain ⟨i, -, rfl⟩ := hu
-    exact h.contMDiff i
-  | zero => exact contMDiff_const
-  | add u v _ _ hu hv => exact hu.add hv
-  | smul c u _ hu => exact hu.const_smul c
+/-- The functions of `E_L` are smooth. -/
+theorem contMDiff_of_mem (h : S.IsLaplace I) {L : ℝ} {f : M → ℝ} (hf : f ∈ S.E L) :
+    ContMDiff I 𝓘(ℝ) ∞ f :=
+  contMDiff_of_mem_bandlimited (h.E_eq L ▸ hf)
+
+/-- The Laplacian of a finite combination of the eigenfunctions. -/
+theorem laplaceBeltrami_sum_mul (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι → ℝ) (x : M) :
+    laplaceBeltrami I (fun z ↦ ∑ i ∈ F, a i * S.φ i z) x =
+      ∑ i ∈ F, a i * (-S.lam i ^ 2 * S.φ i x) := by
+  rw [BL.laplaceBeltrami_sum_mul F a
+    fun i ↦ (h.contMDiff i).of_le (WithTop.coe_le_coe.2 le_top)]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [h.laplaceBeltrami_eq]
 
 /-- The constants are in `E_0`. -/
 theorem diag_pos [Nonempty M] (h : S.IsLaplace I) : ∃ c : ℝ, 0 < c ∧ ∀ L : ℝ, 0 ≤ L →
@@ -224,32 +248,10 @@ theorem integral_norm_mgradient_sq (h : S.IsLaplace I) {L : ℝ} {f : M → ℝ}
   have hsm := h.contMDiff_of_mem hf
   have hΔ (x : M) : laplaceBeltrami I f x =
       -∑ i ∈ S.idx L, S.lam i ^ 2 * S.coef f i * S.φ i x := by
-    let φ' (i : S.ι) : C^∞⟮I, M; ℝ⟯ := ⟨S.φ i, h.contMDiff i⟩
-    let ev (y : M) : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] ℝ :=
-      { toFun := fun g ↦ g y
-        map_add' := fun _ _ ↦ rfl
-        map_smul' := fun _ _ ↦ rfl }
-    let F : C^∞⟮I, M; ℝ⟯ := ⟨f, hsm⟩
-    have hf' : F = ∑ i ∈ S.idx L, S.coef f i • φ' i := by
-      ext y
-      change f y = ev y (∑ i ∈ S.idx L, S.coef f i • φ' i)
-      rw [map_sum]
-      exact S.eq_sum_coef hf y
-    have := congrArg (ev x ∘ₗ smoothLaplaceBeltrami I M) hf'
-    rw [map_sum] at this
-    change smoothLaplaceBeltrami I M F x =
-      ∑ i ∈ S.idx L, smoothLaplaceBeltrami I M (S.coef f i • φ' i) x at this
-    rw [smoothLaplaceBeltrami_apply] at this
-    change laplaceBeltrami I f x = _ at this
-    refine this.trans ?_
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_smul]
-    change S.coef f i * smoothLaplaceBeltrami I M (φ' i) x = _
-    rw [smoothLaplaceBeltrami_apply]
-    change S.coef f i * laplaceBeltrami I (S.φ i) x = _
-    rw [h.laplaceBeltrami_eq]
-    ring
+    have e : f = fun z ↦ ∑ i ∈ S.idx L, S.coef f i * S.φ i z := funext (S.eq_sum_coef hf)
+    refine (congrArg (fun v ↦ laplaceBeltrami I v x) e).trans ?_
+    rw [h.laplaceBeltrami_sum_mul, ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
   have hg := integral_mul_laplaceBeltrami (I := I) (f := f) (g := f) (hsm.of_le h1)
     (HasCompactSupport.of_compactSpace _) (hsm.of_le h2)
   simp only [real_inner_self_eq_norm_sq] at hg

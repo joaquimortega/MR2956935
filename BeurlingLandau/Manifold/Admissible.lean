@@ -14,8 +14,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 # Admissible manifolds
 
 General facts on the product property (20) of Definition 7: an equivalent form for all pairs of
-frequencies, products of admissible
-manifolds, and quotients of admissible manifolds.
+frequencies, products of admissible manifolds, and quotients of admissible manifolds.
 
 ## Implementation notes
 
@@ -60,16 +59,6 @@ theorem mem_bandlimited_of_eigen {u : M → ℝ} {l L : ℝ} (hu : ContMDiff I �
     u ∈ bandlimited I M L :=
   Submodule.subset_span ⟨hu, l, hl, hlL, heq⟩
 
-omit [T2Space M] [CompactSpace M] [I.Boundaryless] in
-/-- The functions of `E_L` are smooth. -/
-theorem contMDiff_of_mem_bandlimited {L : ℝ} {f : M → ℝ} (hf : f ∈ bandlimited I M L) :
-    ContMDiff I 𝓘(ℝ) ∞ f := by
-  induction hf using Submodule.span_induction with
-  | mem u hu => exact hu.1
-  | zero => exact contMDiff_const
-  | add u v _ _ hu hv => exact hu.add hv
-  | smul c u _ hu => exact (contMDiff_const (I := I) (I' := 𝓘(ℝ)) (c := c)).smul hu
-
 /-- The smooth functions on `M`, as a subspace of all functions. -/
 private def smoothFns (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpace M]
     [ChartedSpace H M] : Submodule ℝ (M → ℝ) where
@@ -81,6 +70,7 @@ private def smoothFns (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpa
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- Membership in `smoothFns` is smoothness. -/
 private theorem mem_smoothFns {u : M → ℝ} : u ∈ smoothFns I M ↔ ContMDiff I 𝓘(ℝ) ∞ u :=
   Iff.rfl
 
@@ -115,8 +105,7 @@ private theorem mgradient_eq_zero_of_harmonic [MeasurableSpace M] [BorelSpace M]
   exact norm_eq_zero.mp (sq_eq_zero_iff.mp hzero)
 
 /-- The product property holds for all the pairs of frequencies: `E_a · E_b ⊆ E_{a + C b}`. In the
-passage from (20) the
-constant depends on the first positive eigenvalue. -/
+passage from (20) the constant depends on the first positive eigenvalue. -/
 theorem isAdmissible_iff_forall_add :
     IsAdmissible (bandlimited I M) ↔ ∃ C : ℝ, 0 < C ∧ ∀ a b : ℝ, 0 ≤ a → 0 ≤ b →
       ∀ f ∈ bandlimited I M a, ∀ g ∈ bandlimited I M b, f * g ∈ bandlimited I M (a + C * b) := by
@@ -217,9 +206,51 @@ theorem isAdmissible_iff_forall_add :
     have : (C₀ + 4 + 2 / l₁) * b = C₀ * b + 4 * b + 2 / l₁ * b := by ring
     linarith
 
+omit [T2Space M] [CompactSpace M] [I.Boundaryless] [J.Boundaryless] [T2Space N]
+  [CompactSpace N] in
+/-- A tensor product of band-limited functions is band-limited on the product. -/
+private theorem tensor_mem_bandlimited {r r' R : ℝ} (hR : 0 ≤ R) (hsum : r ^ 2 + r' ^ 2 ≤ R ^ 2)
+    {f : M → ℝ} (hf : f ∈ bandlimited I M r) {g : N → ℝ} (hg : g ∈ bandlimited J N r') :
+    (fun z : M × N ↦ f z.1 * g z.2) ∈ bandlimited (I.prod J) (M × N) R := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    induction hg using Submodule.span_induction with
+    | mem g hg =>
+      obtain ⟨hf, l, hl, hlr, hfe⟩ := hf
+      obtain ⟨hg, l', hl', hlr', hge⟩ := hg
+      have hle : l ^ 2 + l' ^ 2 ≤ R ^ 2 := by
+        have h1 := pow_le_pow_left₀ hl hlr 2
+        have h2 := pow_le_pow_left₀ hl' hlr' 2
+        linarith
+      refine mem_bandlimited_of_eigen (l := Real.sqrt (l ^ 2 + l' ^ 2))
+        ((hf.comp contMDiff_fst).mul (hg.comp contMDiff_snd)) (Real.sqrt_nonneg _)
+        (Real.sqrt_le_iff.2 ⟨hR, hle⟩) fun z ↦ ?_
+      rw [Real.sq_sqrt (by positivity),
+        laplaceBeltrami_prod_mul (hf.of_le (by simp)).contMDiffAt
+          (hg.of_le (by simp)).contMDiffAt, hfe, hge]
+      ring
+    | zero =>
+      simp only [Pi.zero_apply, mul_zero]
+      exact zero_mem _
+    | add g g' _ _ ih ih' =>
+      simp only [Pi.add_apply, mul_add]
+      exact add_mem ih ih'
+    | smul c g _ ih =>
+      simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm _ c]
+      exact Submodule.smul_mem _ c ih
+  | zero =>
+    simp only [Pi.zero_apply, zero_mul]
+    exact zero_mem _
+  | add f f' _ _ ih ih' =>
+    simp only [Pi.add_apply, add_mul]
+    exact add_mem ih ih'
+  | smul c f _ ih =>
+    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
+    exact Submodule.smul_mem _ c ih
+
 /-- A product of admissible manifolds is admissible. -/
-theorem IsAdmissible.prod (hM : IsAdmissible (bandlimited I M)) (hN : IsAdmissible
-    (bandlimited J N)) :
+theorem IsAdmissible.prod (hM : IsAdmissible (bandlimited I M))
+    (hN : IsAdmissible (bandlimited J N)) :
     IsAdmissible (bandlimited (I.prod J) (M × N)) := by
   obtain ⟨C₁, hC₁, h₁⟩ := isAdmissible_iff_forall_add.1 hM
   obtain ⟨C₂, -, h₂⟩ := isAdmissible_iff_forall_add.1 hN
@@ -239,46 +270,6 @@ theorem IsAdmissible.prod (hM : IsAdmissible (bandlimited I M)) (hN : IsAdmissib
     SobolevH1.exists_hilbertBasis_smoothLaplaceBeltrami_eq_neg_smul (I := J) (M := N)
   replace hu (i : s) : SobolevH1.toLp (SobolevH1.ofSmooth (u i)) = b i := by rw [hb, hu]
   replace hv (j : t) : SobolevH1.toLp (SobolevH1.ofSmooth (v j)) = b' j := by rw [hb', hv]
-  -- a tensor product of band-limited functions is band-limited
-  have tensor : ∀ (r r' R : ℝ), 0 ≤ R → r ^ 2 + r' ^ 2 ≤ R ^ 2 → 0 ≤ r → 0 ≤ r' →
-      ∀ f ∈ bandlimited I M r, ∀ g ∈ bandlimited J N r',
-      (fun z : M × N ↦ f z.1 * g z.2) ∈ bandlimited (I.prod J) (M × N) R := by
-    intro r r' R hR hsum _ _ f hf g hg
-    induction hf using Submodule.span_induction with
-    | mem f hf =>
-      induction hg using Submodule.span_induction with
-      | mem g hg =>
-        obtain ⟨hf, l, hl, hlr, hfe⟩ := hf
-        obtain ⟨hg, l', hl', hlr', hge⟩ := hg
-        have hle : l ^ 2 + l' ^ 2 ≤ R ^ 2 := by
-          have h1 := pow_le_pow_left₀ hl hlr 2
-          have h2 := pow_le_pow_left₀ hl' hlr' 2
-          linarith
-        refine mem_bandlimited_of_eigen (l := Real.sqrt (l ^ 2 + l' ^ 2))
-          ((hf.comp contMDiff_fst).mul (hg.comp contMDiff_snd)) (Real.sqrt_nonneg _)
-          (Real.sqrt_le_iff.2 ⟨hR, hle⟩) fun z ↦ ?_
-        rw [Real.sq_sqrt (by positivity),
-          laplaceBeltrami_prod_mul (hf.of_le (by simp)).contMDiffAt
-            (hg.of_le (by simp)).contMDiffAt, hfe, hge]
-        ring
-      | zero =>
-        simp only [Pi.zero_apply, mul_zero]
-        exact zero_mem _
-      | add g g' _ _ ih ih' =>
-        simp only [Pi.add_apply, mul_add]
-        exact add_mem ih ih'
-      | smul c g _ ih =>
-        simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm _ c]
-        exact Submodule.smul_mem _ c ih
-    | zero =>
-      simp only [Pi.zero_apply, zero_mul]
-      exact zero_mem _
-    | add f f' _ _ ih ih' =>
-      simp only [Pi.add_apply, add_mul]
-      exact add_mem ih ih'
-    | smul c f _ ih =>
-      simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
-      exact Submodule.smul_mem _ c ih
   -- the products of eigenfunctions span the spaces of the product
   let gens : ℝ → Set (M × N → ℝ) := fun L ↦ {w | ∃ (i : s) (j : t),
     μ i + ν j ≤ L ^ 2 ∧ w = fun z ↦ u i z.1 * v j z.2}
@@ -342,8 +333,7 @@ theorem IsAdmissible.prod (hM : IsAdmissible (bandlimited I M)) (hN : IsAdmissib
       have e1 := mul_le_mul_of_nonneg_left cs (by positivity : 0 ≤ 2 * C)
       have e2 := mul_le_mul_of_nonneg_left s2 (sq_nonneg C)
       nlinarith only [s1, e1, e2]
-    have := tensor _ _ (L * (1 + C * ε)) (by positivity) mink (by positivity) (by positivity)
-      _ hM' _ hN'
+    have := tensor_mem_bandlimited (R := L * (1 + C * ε)) (by positivity) mink hM' hN'
     have e : ((fun z : M × N ↦ u i z.1 * v j z.2) * fun z ↦ u i' z.1 * v j' z.2) =
         fun z ↦ (⇑(u i) * ⇑(u i')) z.1 * (⇑(v j) * ⇑(v j')) z.2 := by
       funext z
@@ -353,11 +343,48 @@ theorem IsAdmissible.prod (hM : IsAdmissible (bandlimited I M)) (hN : IsAdmissib
     rwa [e]
   exact key (Submodule.mul_mem_mul (span_gens L hf) (span_gens (ε * L) hg))
 
+omit [T2Space N] [CompactSpace N] [J.Boundaryless] in
+/-- A function of `E_L` is killed by a polynomial in the Laplacian whose roots are among the `-l²`,
+`0 ≤ l ≤ L`. -/
+private theorem exists_aeval_lapEnd_eq_zero {L : ℝ} {v : N → ℝ} (hv : v ∈ bandlimited J N L) :
+    ∃ (w : smoothFns J N) (Λ : Finset ℝ), w.val = v ∧
+      (∀ a ∈ Λ, ∃ l : ℝ, 0 ≤ l ∧ l ≤ L ∧ l ^ 2 = a) ∧
+      Polynomial.aeval (lapEnd J N) (∏ a ∈ Λ, (Polynomial.X + Polynomial.C a)) w = 0 := by
+  induction hv using Submodule.span_induction with
+  | mem w hw =>
+    obtain ⟨hw, l, hl, hlL, heq⟩ := hw
+    refine ⟨⟨w, mem_smoothFns.2 hw⟩, {l ^ 2}, rfl, fun a ha ↦ ?_, ?_⟩
+    · rw [Finset.mem_singleton] at ha
+      exact ⟨l, hl, hlL, ha.symm⟩
+    · rw [Finset.prod_singleton, map_add, Polynomial.aeval_X, Polynomial.aeval_C,
+        LinearMap.add_apply, Module.algebraMap_end_apply]
+      refine Subtype.ext <| funext fun x ↦ ?_
+      change laplaceBeltrami J w x + l ^ 2 * w x = 0
+      rw [heq]
+      ring
+  | zero => exact ⟨0, ∅, rfl, by simp, map_zero _⟩
+  | add w₁ w₂ _ _ ih₁ ih₂ =>
+    obtain ⟨z₁, Λ₁, e₁, f₁, k₁⟩ := ih₁
+    obtain ⟨z₂, Λ₂, e₂, f₂, k₂⟩ := ih₂
+    refine ⟨z₁ + z₂, Λ₁ ∪ Λ₂, by rw [Submodule.coe_add, e₁, e₂], fun a ha ↦ ?_, ?_⟩
+    · rcases Finset.mem_union.1 ha with ha | ha
+      exacts [f₁ a ha, f₂ a ha]
+    have up : ∀ (Λ : Finset ℝ) (z : smoothFns J N), Λ ⊆ Λ₁ ∪ Λ₂ →
+        Polynomial.aeval (lapEnd J N) (∏ a ∈ Λ, (Polynomial.X + Polynomial.C a)) z = 0 →
+        Polynomial.aeval (lapEnd J N)
+          (∏ a ∈ Λ₁ ∪ Λ₂, (Polynomial.X + Polynomial.C a)) z = 0 := by
+      intro Λ z hsub hz
+      rw [← Finset.prod_sdiff hsub, map_mul, mul_apply_eq_comp, hz, map_zero]
+    rw [map_add, up Λ₁ z₁ Finset.subset_union_left k₁,
+      up Λ₂ z₂ Finset.subset_union_right k₂, add_zero]
+  | smul c w _ ih =>
+    obtain ⟨z, Λ, e, fr, k⟩ := ih
+    exact ⟨c • z, Λ, by rw [Submodule.coe_smul, e], fr, by rw [map_smul, k, smul_zero]⟩
+
 omit [T2Space M] [CompactSpace M] [I.Boundaryless] [J.Boundaryless] [T2Space N]
   [CompactSpace N] in
 /-- A smooth function is in `E_L` if its composition with a map `p` onto `M` that commutes with the
-Laplacians is in the space
-`E_L` of `N`. -/
+Laplacians is in the space `E_L` of `N`. -/
 theorem mem_bandlimited_of_comp {p : N → M} (hp : ContMDiff J I ∞ p) (hsurj : Function.Surjective p)
     (hΔ : ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f →
       ∀ x, laplaceBeltrami J (f ∘ p) x = laplaceBeltrami I f (p x)) {L : ℝ}
@@ -388,42 +415,7 @@ theorem mem_bandlimited_of_comp {p : N → M} (hp : ContMDiff J I ∞ p) (hsurj 
       simp only [Polynomial.aeval_monomial, mul_apply_eq_comp, Module.algebraMap_end_apply,
         pow, map_smul]
   -- a polynomial in the Laplacian, with roots among the `-l²`, kills `f ∘ p`
-  let freq : ℝ → Prop := fun a ↦ ∃ l : ℝ, 0 ≤ l ∧ l ≤ L ∧ l ^ 2 = a
-  have kill : ∀ v ∈ bandlimited J N L, ∃ (w : smoothFns J N) (Λ : Finset ℝ),
-      w.val = v ∧ (∀ a ∈ Λ, freq a) ∧
-      Polynomial.aeval (lapEnd J N) (∏ a ∈ Λ, (Polynomial.X + Polynomial.C a)) w = 0 := by
-    intro v hv
-    induction hv using Submodule.span_induction with
-    | mem w hw =>
-      obtain ⟨hw, l, hl, hlL, heq⟩ := hw
-      refine ⟨⟨w, mem_smoothFns.2 hw⟩, {l ^ 2}, rfl, fun a ha ↦ ?_, ?_⟩
-      · rw [Finset.mem_singleton] at ha
-        exact ⟨l, hl, hlL, ha.symm⟩
-      · rw [Finset.prod_singleton, map_add, Polynomial.aeval_X, Polynomial.aeval_C,
-          LinearMap.add_apply, Module.algebraMap_end_apply]
-        refine Subtype.ext <| funext fun x ↦ ?_
-        change laplaceBeltrami J w x + l ^ 2 * w x = 0
-        rw [heq]
-        ring
-    | zero => exact ⟨0, ∅, rfl, by simp, map_zero _⟩
-    | add w₁ w₂ _ _ ih₁ ih₂ =>
-      obtain ⟨z₁, Λ₁, e₁, f₁, k₁⟩ := ih₁
-      obtain ⟨z₂, Λ₂, e₂, f₂, k₂⟩ := ih₂
-      refine ⟨z₁ + z₂, Λ₁ ∪ Λ₂, by rw [Submodule.coe_add, e₁, e₂], fun a ha ↦ ?_, ?_⟩
-      · rcases Finset.mem_union.1 ha with ha | ha
-        exacts [f₁ a ha, f₂ a ha]
-      have up : ∀ (Λ : Finset ℝ) (z : smoothFns J N), Λ ⊆ Λ₁ ∪ Λ₂ →
-          Polynomial.aeval (lapEnd J N) (∏ a ∈ Λ, (Polynomial.X + Polynomial.C a)) z = 0 →
-          Polynomial.aeval (lapEnd J N)
-            (∏ a ∈ Λ₁ ∪ Λ₂, (Polynomial.X + Polynomial.C a)) z = 0 := by
-        intro Λ z hsub hz
-        rw [← Finset.prod_sdiff hsub, map_mul, mul_apply_eq_comp, hz, map_zero]
-      rw [map_add, up Λ₁ z₁ Finset.subset_union_left k₁,
-        up Λ₂ z₂ Finset.subset_union_right k₂, add_zero]
-    | smul c w _ ih =>
-      obtain ⟨z, Λ, e, fr, k⟩ := ih
-      exact ⟨c • z, Λ, by rw [Submodule.coe_smul, e], fr, by rw [map_smul, k, smul_zero]⟩
-  obtain ⟨w, Λ, hw, hfreq, hk⟩ := kill _ h
+  obtain ⟨w, Λ, hw, hfreq, hk⟩ := exists_aeval_lapEnd_eq_zero h
   set P : Polynomial ℝ := ∏ a ∈ Λ, (Polynomial.X + Polynomial.C a) with hPdef
   let F : smoothFns I M := ⟨f, mem_smoothFns.2 hf⟩
   have hwF : w = pb F := Subtype.ext hw
@@ -468,8 +460,8 @@ theorem mem_bandlimited_of_comp {p : N → M} (hp : ContMDiff J I ∞ p) (hsurj 
 omit [T2Space M] [CompactSpace M] [I.Boundaryless] [J.Boundaryless] [T2Space N]
   [CompactSpace N] in
 /-- Quotients of admissible manifolds. It applies to coverings by local isometries (real projective
-spaces, the Klein bottle) and
-to Riemannian submersions with minimal fibres (the other projective spaces). -/
+spaces, the Klein bottle) and to Riemannian submersions with minimal fibres (the other projective
+spaces). -/
 theorem IsAdmissible.of_surjective {p : N → M}
     (hp : ContMDiff J I ∞ p) (hsurj : Function.Surjective p)
     (hΔ : ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f →

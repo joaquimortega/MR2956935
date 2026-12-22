@@ -14,3 +14,10 @@ To avoid `|∇u|²` as a function of time and space one can expand it in the fin
 
 ## Added after the review (follow this where it differs from the text above)
 **M18, `exists_hasPropagation`: the case `f = 0`.** `Metric.infDist x ∅ = 0`, so the distance to `A = {f ≠ 0}` has no meaning if `A` is empty. Say: "if `A = ∅` then `f = 0` and all coefficients vanish; from now on `A ≠ ∅`". The definition of `HasPropagation` uses pointwise supports. This is a weaker requirement than essential supports, it is what the proof gives, and M14 can use it after changing `v` and `U_n^z` on null sets.
+
+## Implementation notes
+
+The mollification is Tau Ceti's `LipschitzWith.exists_contDiff_lipschitzWith_dist_lt`, applied with
+error `min 1 δ`, and the constant is `C₀² + ∑D + 1`. The proof is cut into lemmas on the chart
+balls, the local extensions, the gradient of the glued function, the derivative and the sign of the
+energy, the cut-off function, the partial sums and the Young inequality with a weight.

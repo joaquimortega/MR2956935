@@ -7,19 +7,21 @@ module
 
 public import BeurlingLandau.Manifold.MeanValue
 public import BeurlingLandau.Karamata
+public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # The local Weyl law
 
 The heat kernel on the diagonal, `∑ e^{-t λ_i²} φ_i(y)² ~ (4πt)^{-m/2}` uniformly in `y`, and the
-local Weyl law
-`∑_{λ_i ≤ L} φ_i(y)² = κ L^m + o(L^m)`, `κ = (4π)^{-m/2} / Γ(m/2 + 1)`.
+local Weyl law `∑_{λ_i ≤ L} φ_i(y)² = κ L^m + o(L^m)`, `κ = (4π)^{-m/2} / Γ(m/2 + 1)`.
 
 ## Implementation notes
 
 * In Duhamel's formula the monotonicity is used on `[0, T)`: `J` is differentiable at `0`, so no
   separate limit at `0` is needed.
 * Duhamel's formula is applied for `T ≤ 1/2` and `T < s₀`.
+* The heat flow of a finite sum is `heatSum`; the Cauchy–Schwarz inequality for the error term is
+  Tau Ceti's `sq_integral_mul_le_integral_sq_mul_integral_sq`.
 -/
 
 @[expose] public section
@@ -88,6 +90,7 @@ private theorem exists_heat_le (h : S.IsLaplace I) : ∃ C : ℝ, 0 < C ∧ ∀ 
   have hs := summable_of_sum_le h0 hfin
   exact ⟨hs, hs.tsum_le_of_sum_le hfin⟩
 
+/-- The heat series on the diagonal converges. -/
 theorem SpectralSystem.IsLaplace.summable_heat (h : S.IsLaplace I) (y : M) {t : ℝ} (ht : 0 < t) :
     Summable fun i ↦ S.φ i y ^ 2 * Real.exp (-t * S.lam i ^ 2) := by
   obtain ⟨C, -, hC⟩ := exists_heat_le h
@@ -95,38 +98,6 @@ theorem SpectralSystem.IsLaplace.summable_heat (h : S.IsLaplace I) (y : M) {t : 
     (fun i ↦ ?_) (hC y (min t 1) (lt_min ht one_pos) (min_le_right _ _)).1
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
   exact mul_le_mul_of_nonneg_right (neg_le_neg (min_le_left _ _)) (sq_nonneg _)
-
-private theorem laplaceBeltrami_heatSum (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι → ℝ)
-    (x : M) : laplaceBeltrami I (fun z ↦ ∑ i ∈ F, a i * S.φ i z) x =
-      ∑ i ∈ F, a i * (-S.lam i ^ 2 * S.φ i x) := by
-  classical
-  have h2 : ∀ {v : M → ℝ}, ContMDiff I 𝓘(ℝ) ∞ v → ContMDiff I 𝓘(ℝ) 2 v := fun hv ↦
-    hv.of_le (by exact WithTop.coe_le_coe.2 le_top)
-  have hs : ∀ G : Finset S.ι, ContMDiff I 𝓘(ℝ) 2 (∑ i ∈ G, a i • S.φ i) := by
-    intro G
-    have e : (∑ i ∈ G, a i • S.φ i) = fun x ↦ ∑ i ∈ G, a i * S.φ i x := by
-      funext z
-      simp
-    rw [e]
-    exact h2 (ContMDiff.sum fun i _ ↦ (contDiff_const.mul contDiff_id :
-      ContDiff ℝ ∞ fun r : ℝ ↦ a i * r).comp_contMDiff (h.contMDiff i))
-  have hs1 : ∀ i, ContMDiff I 𝓘(ℝ) 2 (a i • S.φ i) := fun i ↦ by
-    simpa using hs {i}
-  have key : ∀ G : Finset S.ι, laplaceBeltrami I (∑ i ∈ G, a i • S.φ i) x =
-      ∑ i ∈ G, a i * (-S.lam i ^ 2 * S.φ i x) := by
-    intro G
-    induction G using Finset.induction_on with
-    | empty =>
-      have h0 := laplaceBeltrami_smul I (M := M) 0 (f := fun _ ↦ (0 : ℝ)) contMDiff_const x
-      rw [zero_smul, zero_mul] at h0
-      simpa only [Finset.sum_empty] using h0
-    | insert j G hj ih =>
-      rw [Finset.sum_insert hj, Finset.sum_insert hj, laplaceBeltrami_add I (hs1 j) (hs G),
-        ih, laplaceBeltrami_smul I _ (h2 (h.contMDiff j)), h.laplaceBeltrami_eq]
-  have e : (fun z ↦ ∑ i ∈ F, a i * S.φ i z) = ∑ i ∈ F, a i • S.φ i := by
-    funext z
-    simp
-  rw [e, key F]
 
 omit [I.Boundaryless] in
 /-- The pointwise bound of the heat flow of a unit vector of coefficients. -/
@@ -183,8 +154,6 @@ private theorem abs_integral_mul_error_le {C₀ s₀ : ℝ} {g g' : M → ℝ �
   have hs0 : 0 < s := by linarith
   have h2m : (0 : ℝ) < (2 : ℝ) ^ (m / 2) := Real.rpow_pos_of_pos two_pos _
   set Tm : ℝ := T ^ (-m / 4) with hTm
-  have hi : ∀ v : M → ℝ, Continuous v → Integrable v (riemannianVolume I M) := fun v hv ↦
-    hv.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hg2 : ContMDiff I 𝓘(ℝ) 2 (g y s) :=
     (hg.contMDiff y _ hs0 hs').of_le (by exact WithTop.coe_le_coe.2 le_top)
   set e : M → ℝ := fun x ↦ g' y s x - laplaceBeltrami I (g y s) x
@@ -206,28 +175,10 @@ private theorem abs_integral_mul_error_le {C₀ s₀ : ℝ} {g g' : M → ℝ �
     refine le_trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h5
       (inv_nonneg.2 hs0.le)) hC₀.le) (le_of_eq (by ring))
   have h7 : (∫ x, u x * e x ∂riemannianVolume I M) ^ 2 ≤
-      (∫ x, u x ^ 2 ∂riemannianVolume I M) * ∫ x, e x ^ 2 ∂riemannianVolume I M := by
-    have hq : ∀ r : ℝ, 0 ≤ (∫ x, e x ^ 2 ∂riemannianVolume I M) * (r * r) +
-        2 * (∫ x, u x * e x ∂riemannianVolume I M) * r +
-        ∫ x, u x ^ 2 ∂riemannianVolume I M := by
-      intro r
-      have i1 : Integrable (fun x ↦ r * r * e x ^ 2) (riemannianVolume I M) :=
-        (hi _ (hec.pow 2)).const_mul _
-      have i2 : Integrable (fun x ↦ 2 * r * (u x * e x)) (riemannianVolume I M) :=
-        (hi _ (hu.mul hec)).const_mul _
-      have i3 : Integrable (fun x ↦ u x ^ 2) (riemannianVolume I M) := hi _ (hu.pow 2)
-      have i12 : Integrable (fun x ↦ r * r * e x ^ 2 + 2 * r * (u x * e x))
-          (riemannianVolume I M) := i1.add i2
-      have h0 : 0 ≤ ∫ x, (r * r * e x ^ 2 + 2 * r * (u x * e x) + u x ^ 2)
-          ∂riemannianVolume I M := integral_nonneg fun x ↦ by
-        have := sq_nonneg (r * e x + u x)
-        simp only [Pi.zero_apply]
-        linear_combination this
-      rw [integral_add i12 i3, integral_add i1 i2, integral_const_mul, integral_const_mul] at h0
-      linear_combination h0
-    have := discrim_le_zero hq
-    rw [discrim] at this
-    linear_combination this / 4
+      (∫ x, u x ^ 2 ∂riemannianVolume I M) * ∫ x, e x ^ 2 ∂riemannianVolume I M :=
+    sq_integral_mul_le_integral_sq_mul_integral_sq
+      (hu.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+      (hec.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
   refine abs_le_of_sq_le_sq ?_ (by positivity)
   rw [mul_pow, mul_pow, mul_pow, inv_pow, Real.sq_sqrt hC₀.le, Real.sq_sqrt h2m.le,
     Real.sq_sqrt hs0.le]
@@ -254,8 +205,168 @@ private theorem sum_sq_le_of_forall_unit {ι : Type*} (F : Finset ι) (d : ι �
   have h3 := pow_le_pow_left₀ hr.le h1 2
   rwa [Real.sq_sqrt hN0] at h3
 
-/-- Duhamel's formula: the coefficients of the approximate heat kernel `g y T` are close to those
-of the heat kernel, in `ℓ²`. -/
+/-- The heat flow `∑ c_i e^{-t λ_i²} φ_i` of a finite sum of eigenfunctions. -/
+private noncomputable def heatSum (S : SpectralSystem M (riemannianVolume I M)) (F : Finset S.ι)
+    (c : S.ι → ℝ) (t : ℝ) (x : M) : ℝ :=
+  ∑ i ∈ F, c i * Real.exp (-t * S.lam i ^ 2) * S.φ i x
+
+/-- The time derivative of `heatSum`. -/
+private noncomputable def heatSumDeriv (S : SpectralSystem M (riemannianVolume I M))
+    (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) (x : M) : ℝ :=
+  ∑ i ∈ F, c i * Real.exp (-t * S.lam i ^ 2) * (-S.lam i ^ 2 * S.φ i x)
+
+omit [I.Boundaryless] in
+/-- `heatSum` and its derivative are jointly continuous. -/
+private theorem continuous_heatSum (F : Finset S.ι) (c : S.ι → ℝ) :
+    Continuous (fun p : ℝ × M ↦ heatSum S F c p.1 p.2) ∧
+      Continuous (fun p : ℝ × M ↦ heatSumDeriv S F c p.1 p.2) := by
+  have hac : ∀ i, Continuous (fun t ↦ c i * Real.exp (-t * S.lam i ^ 2)) := fun i ↦ by fun_prop
+  exact ⟨continuous_finsetSum _ fun i _ ↦ ((hac i).comp continuous_fst).mul
+      ((S.continuous_φ i).comp continuous_snd),
+    continuous_finsetSum _ fun i _ ↦ ((hac i).comp continuous_fst).mul
+      (continuous_const.mul ((S.continuous_φ i).comp continuous_snd))⟩
+
+omit [I.Boundaryless] in
+/-- `heatSumDeriv` is the time derivative of `heatSum`. -/
+private theorem hasDerivAt_heatSum (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) (x : M) :
+    HasDerivAt (fun t ↦ heatSum S F c t x) (heatSumDeriv S F c t x) t := by
+  have h1 : ∀ i, HasDerivAt (fun t ↦ c i * Real.exp (-t * S.lam i ^ 2))
+      (c i * Real.exp (-t * S.lam i ^ 2) * -S.lam i ^ 2) t := by
+    intro i
+    refine (((hasDerivAt_id t).neg.mul_const (S.lam i ^ 2)).exp.const_mul (c i)).congr_deriv ?_
+    simp only [Pi.neg_apply, id]
+    ring
+  refine (HasDerivAt.fun_sum fun i _ ↦ (h1 i).mul_const (S.φ i x)).congr_deriv ?_
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+/-- `heatSum` is smooth in the space variable. -/
+private theorem contMDiff_heatSum (h : S.IsLaplace I) (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) :
+    ContMDiff I 𝓘(ℝ) ∞ (heatSum S F c t) :=
+  contMDiff_finsetSum fun i _ ↦ contMDiff_const.mul (h.contMDiff i)
+
+omit [I.Boundaryless] in
+/-- The square of the `L²` norm of `heatSum`. -/
+private theorem integral_sq_heatSum (F : Finset S.ι) (c : S.ι → ℝ) (t : ℝ) :
+    ∫ x, heatSum S F c t x ^ 2 ∂riemannianVolume I M =
+      ∑ i ∈ F, (c i * Real.exp (-t * S.lam i ^ 2)) ^ 2 := by
+  set a : S.ι → ℝ := fun i ↦ c i * Real.exp (-t * S.lam i ^ 2)
+  set u : M → ℝ := fun x ↦ ∑ i ∈ F, a i * S.φ i x with hu
+  change ∫ x, u x ^ 2 ∂riemannianVolume I M = ∑ i ∈ F, a i ^ 2
+  have huc : Continuous u :=
+    continuous_finsetSum _ fun i _ ↦ continuous_const.mul (S.continuous_φ i)
+  have hi : ∀ v : M → ℝ, Continuous v → Integrable v (riemannianVolume I M) := fun v hv ↦
+    hv.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have e : ∀ x, u x ^ 2 = ∑ i ∈ F, a i * (u x * S.φ i x) := by
+    intro x
+    rw [pow_two]
+    conv_lhs => arg 2; rw [hu]
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  simp only [e]
+  rw [integral_finsetSum (f := fun i x ↦ a i * (u x * S.φ i x)) F
+    fun i _ ↦ (hi _ (huc.mul (S.continuous_φ i))).const_mul _]
+  refine Finset.sum_congr rfl fun i hiF ↦ ?_
+  rw [integral_const_mul, pow_two]
+  congr 1
+  simp only [hu]
+  simp only [Finset.sum_mul, mul_assoc]
+  rw [integral_finsetSum (f := fun j x ↦ a j * (S.φ j x * S.φ i x)) F
+    fun j _ ↦ (hi _ ((S.continuous_φ j).mul (S.continuous_φ i))).const_mul _]
+  simp [integral_const_mul, S.integral_mul, hiF]
+
+/-- The derivative of `t ↦ ∫ u(t) g(y, T - t)`, `u` the heat flow of a unit vector of coefficients,
+is `O(T^{-m/4} (T - t)^{-1/2})`. -/
+private theorem abs_integral_heatSum_error_le (h : S.IsLaplace I) {Ch C₀ s₀ : ℝ} (hCh : 0 < Ch)
+    (hheat : ∀ y : M, ∀ t : ℝ, 0 < t → t ≤ 1 →
+      (Summable fun i ↦ S.φ i y ^ 2 * Real.exp (-t * S.lam i ^ 2)) ∧
+        ∑' i, S.φ i y ^ 2 * Real.exp (-t * S.lam i ^ 2) ≤ Ch * t ^ (-(finrank ℝ E : ℝ) / 2))
+    {g g' : M → ℝ → M → ℝ} (hg : IsHeatTest I C₀ s₀ g g') (y : M) {T t : ℝ} (hT : 0 < T)
+    (hT2 : T ≤ 1 / 2) (hTs : T < s₀) (h1 : 0 ≤ t) (h2 : t < T) {F : Finset S.ι} {c : S.ι → ℝ}
+    (hc : ∑ i ∈ F, c i ^ 2 ≤ 1) :
+    |∫ x, (heatSumDeriv S F c t x * g y (T - t) x - heatSum S F c t x * g' y (T - t) x)
+        ∂riemannianVolume I M| ≤
+      (√Ch * C₀ + √C₀ * √((2 : ℝ) ^ ((finrank ℝ E : ℝ) / 2))) * T ^ (-(finrank ℝ E : ℝ) / 4) *
+        (√(T - t))⁻¹ := by
+  have hC₀ := hg.C_pos
+  set m : ℝ := (finrank ℝ E : ℝ)
+  set C₁ : ℝ := √Ch * C₀ + √C₀ * √((2 : ℝ) ^ (m / 2))
+  set Tm : ℝ := T ^ (-m / 4)
+  have hTm0 : 0 < Tm := Real.rpow_pos_of_pos hT _
+  have hi : ∀ v : M → ℝ, Continuous v → Integrable v (riemannianVolume I M) := fun v hv ↦
+    hv.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  set u : ℝ → M → ℝ := heatSum S F c with hu
+  set u' : ℝ → M → ℝ := heatSumDeriv S F c
+  have hsm : ∀ t, ContMDiff I 𝓘(ℝ) ∞ (u t) := contMDiff_heatSum h F c
+  have huc : ∀ t, Continuous (u t) := fun t ↦ (hsm t).continuous
+  have hu'c : ∀ t, Continuous (u' t) := fun t ↦
+    (continuous_heatSum F c).2.comp (f := fun x ↦ (t, x)) (by fun_prop)
+  have hΔ : ∀ t x, laplaceBeltrami I (u t) x = u' t x := fun t x ↦
+    h.laplaceBeltrami_sum_mul F _ x
+  have hs0 : 0 < T - t := by linarith
+  have hs : T - t < s₀ := by linarith
+  have hsq : 0 < √(T - t) := Real.sqrt_pos.2 hs0
+  have hgc := hg.continuous y hs0 hs
+  have hg'c := hg.continuous' y hs0 hs
+  have hg2 : ContMDiff I 𝓘(ℝ) 2 (g y (T - t)) := (hg.contMDiff y _ hs0 hs).of_le (by
+    exact WithTop.coe_le_coe.2 le_top)
+  have hu2 : ContMDiff I 𝓘(ℝ) 2 (u t) := (hsm t).of_le (by
+    exact WithTop.coe_le_coe.2 le_top)
+  have hΔg : Continuous (laplaceBeltrami I (g y (T - t))) := continuous_laplaceBeltrami hg2
+  set e : M → ℝ := fun x ↦ g' y (T - t) x - laplaceBeltrami I (g y (T - t)) x with he
+  have hec : Continuous e := hg'c.sub hΔg
+  have green : ∫ x, u t x * laplaceBeltrami I (g y (T - t)) x ∂riemannianVolume I M =
+      ∫ x, u' t x * g y (T - t) x ∂riemannianVolume I M := by
+    rw [integral_mul_laplaceBeltrami_right_eq_left hu2 (HasCompactSupport.of_compactSpace _)
+      hg2]
+    simp only [hΔ]
+  have hJe : ∫ x, (u' t x * g y (T - t) x - u t x * g' y (T - t) x) ∂riemannianVolume I M =
+      -∫ x, u t x * e x ∂riemannianVolume I M := by
+    have j1 : Integrable (fun x ↦ u' t x * g y (T - t) x) (riemannianVolume I M) :=
+      hi _ ((hu'c t).mul hgc)
+    have j2 : Integrable (fun x ↦ u t x * g' y (T - t) x) (riemannianVolume I M) :=
+      hi _ ((huc t).mul hg'c)
+    have j3 : Integrable (fun x ↦ u t x * laplaceBeltrami I (g y (T - t)) x)
+        (riemannianVolume I M) := hi _ ((huc t).mul hΔg)
+    have e1 : ∫ x, u t x * e x ∂riemannianVolume I M =
+        (∫ x, u t x * g' y (T - t) x ∂riemannianVolume I M) -
+          ∫ x, u t x * laplaceBeltrami I (g y (T - t)) x ∂riemannianVolume I M := by
+      rw [← integral_sub j2 j3]
+      simp only [he, mul_sub]
+    rw [e1, green, neg_sub]
+    exact integral_sub j1 j2
+  rw [hJe, abs_neg]
+  rcases le_total (T / 2) t with ht | ht
+  · have hub : ∀ x, |u t x| ≤ √Ch * Tm := fun x ↦
+      abs_heatSum_le hCh hheat hT hT2 ht h2.le hc x
+    have h8 : ‖∫ x, u t x * e x ∂riemannianVolume I M‖ ≤
+        ∫ x, √Ch * Tm * |e x| ∂riemannianVolume I M := by
+      refine norm_integral_le_of_norm_le ((hi _ hec.abs).const_mul _)
+        (Eventually.of_forall fun x ↦ ?_)
+      rw [Real.norm_eq_abs, abs_mul]
+      exact mul_le_mul_of_nonneg_right (hub x) (abs_nonneg _)
+    rw [integral_const_mul] at h8
+    have h9 : ∫ x, |e x| ∂riemannianVolume I M ≤ C₀ * (√(T - t))⁻¹ := by
+      refine (hg.integral_error y _ hs0 hs).trans_eq ?_
+      rw [neg_div, Real.rpow_neg hs0.le, ← Real.sqrt_eq_rpow]
+    refine h8.trans ((mul_le_mul_of_nonneg_left h9 (by positivity)).trans ?_)
+    have h10 : √Ch * C₀ ≤ C₁ := le_add_of_nonneg_right (by positivity)
+    refine le_trans (le_of_eq (by ring : _ = √Ch * C₀ * Tm * (√(T - t))⁻¹)) ?_
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h10 hTm0.le)
+      (inv_nonneg.2 hsq.le)
+  · have h3 : ∫ x, u t x ^ 2 ∂riemannianVolume I M ≤ 1 := by
+      rw [hu, integral_sq_heatSum]
+      refine le_trans (Finset.sum_le_sum fun i _ ↦ ?_) hc
+      rw [mul_pow]
+      refine mul_le_of_le_one_right (sq_nonneg _) (pow_le_one₀ (Real.exp_pos _).le ?_)
+      rw [Real.exp_le_one_iff, neg_mul, neg_nonpos]
+      exact mul_nonneg h1 (sq_nonneg _)
+    refine (abs_integral_mul_error_le hg y (huc t) h3 hT (s := T - t) (by linarith) hs).trans ?_
+    have h10 : √C₀ * √((2 : ℝ) ^ (m / 2)) ≤ C₁ := le_add_of_nonneg_left (by positivity)
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h10 hTm0.le)
+      (inv_nonneg.2 hsq.le)
+
+/-- Duhamel's formula: the coefficients of the approximate heat kernel `g y T` are close to those of
+the heat kernel, in `ℓ²`. -/
 private theorem exists_coef_sub_le (h : S.IsLaplace I) {C₀ s₀ : ℝ} {g g' : M → ℝ → M → ℝ}
     (hg : IsHeatTest I C₀ s₀ g g') : ∃ C : ℝ, 0 < C ∧ ∀ T : ℝ, 0 < T → T < s₀ → T ≤ 1 / 2 →
       ∀ (y : M) (F : Finset S.ι),
@@ -269,7 +380,6 @@ private theorem exists_coef_sub_le (h : S.IsLaplace I) {C₀ s₀ : ℝ} {g g' :
     add_pos_of_pos_of_nonneg (mul_pos (Real.sqrt_pos.2 hCh) hC₀) (by positivity)
   refine ⟨2 * C₁, by positivity, fun T hT hTs hT2 y F ↦ ?_⟩
   set Tm : ℝ := T ^ (-m / 4)
-  have hTm0 : 0 < Tm := Real.rpow_pos_of_pos hT _
   set R : ℝ := 2 * C₁ * Tm * √T with hR
   have : 0 ≤ R := by positivity
   have hi : ∀ v : M → ℝ, Continuous v → Integrable v (riemannianVolume I M) := fun v hv ↦
@@ -279,122 +389,18 @@ private theorem exists_coef_sub_le (h : S.IsLaplace I) {C₀ s₀ : ℝ} {g g' :
   have dual : ∀ c : S.ι → ℝ, ∑ i ∈ F, c i ^ 2 ≤ 1 →
       ∑ i ∈ F, c i * (S.φ i y * Real.exp (-T * S.lam i ^ 2) - S.coef (g y T) i) ≤ R := by
     intro c hc
-    set a : ℝ → S.ι → ℝ := fun t i ↦ c i * Real.exp (-t * S.lam i ^ 2) with ha
-    set u : ℝ → M → ℝ := fun t x ↦ ∑ i ∈ F, a t i * S.φ i x with hu
-    set u' : ℝ → M → ℝ := fun t x ↦ ∑ i ∈ F, a t i * (-S.lam i ^ 2 * S.φ i x)
-    have hsm : ∀ t, ContMDiff I 𝓘(ℝ) ∞ (u t) := fun t ↦
-      ContMDiff.sum fun i _ ↦ (contDiff_const.mul contDiff_id :
-        ContDiff ℝ ∞ fun r : ℝ ↦ a t i * r).comp_contMDiff (h.contMDiff i)
-    have hac : ∀ i, Continuous (fun t ↦ a t i) := fun i ↦ by
-      simp only [ha]
-      fun_prop
-    have hcu : Continuous (fun p : ℝ × M ↦ u p.1 p.2) :=
-      continuous_finsetSum _ fun i _ ↦ ((hac i).comp continuous_fst).mul
-        ((S.continuous_φ i).comp continuous_snd)
-    have hcu' : Continuous (fun p : ℝ × M ↦ u' p.1 p.2) :=
-      continuous_finsetSum _ fun i _ ↦ ((hac i).comp continuous_fst).mul
-        (continuous_const.mul ((S.continuous_φ i).comp continuous_snd))
-    have huc : ∀ t, Continuous (u t) := fun t ↦ (hsm t).continuous
-    have hu'c : ∀ t, Continuous (u' t) := fun t ↦
-      hcu'.comp (f := fun x ↦ (t, x)) (by fun_prop)
-    have hdu : ∀ t x, HasDerivAt (fun t ↦ u t x) (u' t x) t := by
-      intro t x
-      have h1 : ∀ i, HasDerivAt (fun t ↦ a t i) (a t i * -S.lam i ^ 2) t := by
-        intro i
-        refine (((hasDerivAt_id t).neg.mul_const (S.lam i ^ 2)).exp.const_mul (c i)).congr_deriv ?_
-        simp only [ha, Pi.neg_apply, id]
-        ring
-      refine (HasDerivAt.fun_sum fun i _ ↦ (h1 i).mul_const (S.φ i x)).congr_deriv ?_
-      exact Finset.sum_congr rfl fun i _ ↦ by ring
-    have hΔ : ∀ t x, laplaceBeltrami I (u t) x = u' t x := fun t x ↦
-      laplaceBeltrami_heatSum h F (a t) x
+    set u : ℝ → M → ℝ := heatSum S F c with hu
+    set u' : ℝ → M → ℝ := heatSumDeriv S F c
+    have hcu : Continuous (fun p : ℝ × M ↦ u p.1 p.2) := (continuous_heatSum F c).1
+    have hcu' : Continuous (fun p : ℝ × M ↦ u' p.1 p.2) := (continuous_heatSum F c).2
+    have hdu : ∀ t x, HasDerivAt (fun t ↦ u t x) (u' t x) t := hasDerivAt_heatSum F c
     set J : ℝ → ℝ := fun t ↦ ∫ x, u t x * g y (T - t) x ∂riemannianVolume I M with hJ
     set J' : ℝ → ℝ := fun t ↦
       ∫ x, (u' t x * g y (T - t) x - u t x * g' y (T - t) x) ∂riemannianVolume I M
     have hderiv : ∀ t, 0 ≤ t → t < T → HasDerivAt J (J' t) t := fun t h1 h2 ↦
       hg.hasDerivAt_integral y hcu hcu' hdu h2 (by linarith)
-    have husq : ∀ t, ∫ x, u t x ^ 2 ∂riemannianVolume I M = ∑ i ∈ F, a t i ^ 2 := by
-      intro t
-      have e : ∀ x, u t x ^ 2 = ∑ i ∈ F, a t i * (u t x * S.φ i x) := by
-        intro x
-        rw [pow_two]
-        conv_lhs => arg 2; rw [hu]
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i _ ↦ by ring
-      simp only [e]
-      rw [integral_finsetSum (f := fun i x ↦ a t i * (u t x * S.φ i x)) F
-        fun i _ ↦ (hi _ ((huc t).mul (S.continuous_φ i))).const_mul _]
-      refine Finset.sum_congr rfl fun i hiF ↦ ?_
-      rw [integral_const_mul, pow_two]
-      congr 1
-      simp only [hu]
-      simp only [Finset.sum_mul, mul_assoc]
-      rw [integral_finsetSum (f := fun j x ↦ a t j * (S.φ j x * S.φ i x)) F
-        fun j _ ↦ (hi _ ((S.continuous_φ j).mul (S.continuous_φ i))).const_mul _]
-      simp [integral_const_mul, S.integral_mul, hiF]
-    have hbound : ∀ t, 0 ≤ t → t < T → |J' t| ≤ C₁ * Tm * (√(T - t))⁻¹ := by
-      intro t h1 h2
-      have hs0 : 0 < T - t := by linarith
-      have hs : T - t < s₀ := by linarith
-      have hsq : 0 < √(T - t) := Real.sqrt_pos.2 hs0
-      have hgc := hg.continuous y hs0 hs
-      have hg'c := hg.continuous' y hs0 hs
-      have hg2 : ContMDiff I 𝓘(ℝ) 2 (g y (T - t)) := (hg.contMDiff y _ hs0 hs).of_le (by
-        exact WithTop.coe_le_coe.2 le_top)
-      have hu2 : ContMDiff I 𝓘(ℝ) 2 (u t) := (hsm t).of_le (by
-        exact WithTop.coe_le_coe.2 le_top)
-      have hΔg : Continuous (laplaceBeltrami I (g y (T - t))) := continuous_laplaceBeltrami hg2
-      set e : M → ℝ := fun x ↦ g' y (T - t) x - laplaceBeltrami I (g y (T - t)) x with he
-      have hec : Continuous e := hg'c.sub hΔg
-      have green : ∫ x, u t x * laplaceBeltrami I (g y (T - t)) x ∂riemannianVolume I M =
-          ∫ x, u' t x * g y (T - t) x ∂riemannianVolume I M := by
-        rw [integral_mul_laplaceBeltrami_right_eq_left hu2 (HasCompactSupport.of_compactSpace _)
-          hg2]
-        simp only [hΔ]
-      have hJe : J' t = -∫ x, u t x * e x ∂riemannianVolume I M := by
-        have j1 : Integrable (fun x ↦ u' t x * g y (T - t) x) (riemannianVolume I M) :=
-          hi _ ((hu'c t).mul hgc)
-        have j2 : Integrable (fun x ↦ u t x * g' y (T - t) x) (riemannianVolume I M) :=
-          hi _ ((huc t).mul hg'c)
-        have j3 : Integrable (fun x ↦ u t x * laplaceBeltrami I (g y (T - t)) x)
-            (riemannianVolume I M) := hi _ ((huc t).mul hΔg)
-        have e1 : ∫ x, u t x * e x ∂riemannianVolume I M =
-            (∫ x, u t x * g' y (T - t) x ∂riemannianVolume I M) -
-              ∫ x, u t x * laplaceBeltrami I (g y (T - t)) x ∂riemannianVolume I M := by
-          rw [← integral_sub j2 j3]
-          simp only [he, mul_sub]
-        rw [e1, green, neg_sub]
-        exact integral_sub j1 j2
-      rw [hJe, abs_neg]
-      rcases le_total (T / 2) t with ht | ht
-      · have hub : ∀ x, |u t x| ≤ √Ch * Tm := fun x ↦
-          abs_heatSum_le hCh hheat hT hT2 ht h2.le hc x
-        have h8 : ‖∫ x, u t x * e x ∂riemannianVolume I M‖ ≤
-            ∫ x, √Ch * Tm * |e x| ∂riemannianVolume I M := by
-          refine norm_integral_le_of_norm_le ((hi _ hec.abs).const_mul _)
-            (Eventually.of_forall fun x ↦ ?_)
-          rw [Real.norm_eq_abs, abs_mul]
-          exact mul_le_mul_of_nonneg_right (hub x) (abs_nonneg _)
-        rw [integral_const_mul] at h8
-        have h9 : ∫ x, |e x| ∂riemannianVolume I M ≤ C₀ * (√(T - t))⁻¹ := by
-          refine (hg.integral_error y _ hs0 hs).trans_eq ?_
-          rw [neg_div, Real.rpow_neg hs0.le, ← Real.sqrt_eq_rpow]
-        refine h8.trans ((mul_le_mul_of_nonneg_left h9 (by positivity)).trans ?_)
-        have h10 : √Ch * C₀ ≤ C₁ := le_add_of_nonneg_right (by positivity)
-        refine le_trans (le_of_eq (by ring : _ = √Ch * C₀ * Tm * (√(T - t))⁻¹)) ?_
-        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h10 hTm0.le)
-          (inv_nonneg.2 hsq.le)
-      · have h3 : ∫ x, u t x ^ 2 ∂riemannianVolume I M ≤ 1 := by
-          rw [husq]
-          refine le_trans (Finset.sum_le_sum fun i _ ↦ ?_) hc
-          rw [ha, mul_pow]
-          refine mul_le_of_le_one_right (sq_nonneg _) (pow_le_one₀ (Real.exp_pos _).le ?_)
-          rw [Real.exp_le_one_iff, neg_mul, neg_nonpos]
-          exact mul_nonneg h1 (sq_nonneg _)
-        refine (abs_integral_mul_error_le hg y (huc t) h3 hT (s := T - t) (by linarith) hs).trans ?_
-        have h10 : √C₀ * √((2 : ℝ) ^ (m / 2)) ≤ C₁ := le_add_of_nonneg_left (by positivity)
-        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h10 hTm0.le)
-          (inv_nonneg.2 hsq.le)
+    have hbound : ∀ t, 0 ≤ t → t < T → |J' t| ≤ C₁ * Tm * (√(T - t))⁻¹ := fun t h1 h2 ↦
+      abs_integral_heatSum_error_le h hCh hheat hg y hT hT2 hTs h1 h2 hc
     -- monotonicity
     have hd' : ∀ (σ t : ℝ), 0 ≤ t → t < T →
         HasDerivAt (fun t ↦ σ * J t + 2 * (C₁ * Tm) * √(T - t))
@@ -435,7 +441,7 @@ private theorem exists_coef_sub_le (h : S.IsLaplace I) {C₀ s₀ : ℝ} {g g' :
     have hJ0 : J 0 = ∑ i ∈ F, c i * S.coef (g y T) i := by
       have e : ∀ x, u 0 x * g y (T - 0) x = ∑ i ∈ F, c i * (g y T x * S.φ i x) := by
         intro x
-        simp only [hu, ha, sub_zero, neg_zero, zero_mul, Real.exp_zero, mul_one]
+        simp only [hu, heatSum, sub_zero, neg_zero, zero_mul, Real.exp_zero, mul_one]
         rw [Finset.sum_mul]
         exact Finset.sum_congr rfl fun i _ ↦ by ring
       simp only [hJ, e]
@@ -445,14 +451,13 @@ private theorem exists_coef_sub_le (h : S.IsLaplace I) {C₀ s₀ : ℝ} {g g' :
       rw [integral_const_mul]
       rfl
     have huT : u T y = ∑ i ∈ F, c i * (S.φ i y * Real.exp (-T * S.lam i ^ 2)) :=
-      Finset.sum_congr rfl fun i _ ↦ by simp only [ha]; ring
+      Finset.sum_congr rfl fun i _ ↦ by ring
     refine le_trans (le_of_eq ?_) ((le_abs_self _).trans hlim)
     rw [huT, hJ0, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ mul_sub _ _ _
   exact sum_sq_le_of_forall_unit F _ dual
 
-/-- Minkowski's inequality: two square summable families that are close in `ℓ²` have close
-norms. -/
+/-- Minkowski's inequality: two square summable families that are close in `ℓ²` have close norms. -/
 private theorem abs_sqrt_tsum_sq_sub_le {ι : Type*} {a b : ι → ℝ} {R : ℝ} (hR : 0 ≤ R)
     (ha : Summable fun i ↦ a i ^ 2) (hb : Summable fun i ↦ b i ^ 2)
     (h : ∀ F : Finset ι, ∑ i ∈ F, (a i - b i) ^ 2 ≤ R ^ 2) :
@@ -486,6 +491,7 @@ private theorem abs_sqrt_tsum_sq_sub_le {ι : Type*} {a b : ι → ℝ} {R : ℝ
   rw [abs_le]
   constructor <;> linarith
 
+/-- The heat kernel on the diagonal is asymptotic to `(4πt)^{-m/2}`, uniformly. -/
 theorem SpectralSystem.IsLaplace.heat_diagonal (h : S.IsLaplace I) {η : ℝ} (hη : 0 < η) :
     ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → ∀ y : M,
       |t ^ ((finrank ℝ E : ℝ) / 2) * ∑' i, S.φ i y ^ 2 * Real.exp (-t * S.lam i ^ 2) -
@@ -587,8 +593,8 @@ theorem SpectralSystem.IsLaplace.heat_diagonal (h : S.IsLaplace I) {η : ℝ} (h
   linarith
 
 /-- **The local Weyl law.** -/
-theorem SpectralSystem.IsLaplace.weyl (h : S.IsLaplace I) (hm : 1 ≤
-    finrank ℝ E) {η : ℝ} (hη : 0 < η) :
+theorem SpectralSystem.IsLaplace.weyl (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {η : ℝ}
+    (hη : 0 < η) :
     ∃ L₀ : ℝ, 0 < L₀ ∧ ∀ L : ℝ, L₀ ≤ L → ∀ z : M,
       |S.K L z z - (4 * Real.pi) ^ (-(finrank ℝ E : ℝ) / 2) / Real.Gamma
         ((finrank ℝ E : ℝ) / 2 + 1) *

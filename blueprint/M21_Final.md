@@ -14,3 +14,8 @@ each term is differentiable at `z` (`g^{kj}`, `ρ`, `F` are smooth on the target
 5. `isVolume_iff`. (⇐) `riemannianVolume_apply_eq_setLIntegral_of_subset` (`VolumeDensity/Volume`) and 2 on the image of the chart (`setLIntegral_congr_fun`); the local instances `extChartAtMeasurableSpaceE`, `extChartAtBorelSpaceE` of Tau Ceti are `borel E`. (⇒) `eq_riemannianVolume_iff`: the two measures agree on the measurable
 subsets of the source of each chart; `Measure.ext` for the restrictions, with `chartRiemannianVolume_apply`.
 6. `Final.lean`: `IsVolume.eq_riemannianVolume` is 5; `M` is second countable because it is a compact metric space. `existsUnique_isVolume` follows. The theorems are those of `Main.lean` after rewriting.
+
+## Implementation notes
+
+`laplacian_eq` is deduced from the divergence form of the Laplacian in a chart of `Chart.lean`
+(shared with `exists_laplaceBeltrami_chart`). `isVolume_iff` does not assume `T2Space M`.

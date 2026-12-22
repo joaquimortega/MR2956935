@@ -7,14 +7,13 @@ module
 
 public import BeurlingLandau.Manifold.Localized
 public import BeurlingLandau.Equidistribution
-public import BeurlingLandau.Remarks
 
 /-!
 # The theorems of the paper for compact Riemannian manifolds
 
 `M` is a compact connected Riemannian manifold without boundary of dimension `m ≥ 1`, with its
-Riemannian distance and volume.
-(It is connected because the distance is finite.) `bandlimited I M L` is the space `E_L`.
+Riemannian distance and volume. (It is connected because the distance is finite.)
+`bandlimited I M L` is the space `E_L`.
 -/
 
 @[expose] public section
@@ -51,8 +50,8 @@ theorem theorem3 (hm : 1 ≤ finrank ℝ E) (Z : TriangularFamily M) :
   exact h.theorem3 Z
 
 /-- **Proposition 1.** -/
-theorem proposition1 (hm : 1 ≤
-    finrank ℝ E) {Z : TriangularFamily M} (hZ : IsInterpolating vol 𝓔 Z) :
+theorem proposition1 (hm : 1 ≤ finrank ℝ E)
+    {Z : TriangularFamily M} (hZ : IsInterpolating vol 𝓔 Z) :
     Z.UniformlySeparated := by
   obtain ⟨S, hS⟩ := exists_isLaplace I M
   have h := hS.isLocalized hm
@@ -134,8 +133,8 @@ theorem theorem1_sampling (hm : 1 ≤ finrank ℝ E) {Z : TriangularFamily M} (h
   exact h.theorem8_sampling hm hZ
 
 /-- **Theorem 1 (= Theorem 8)**, interpolating families. -/
-theorem theorem1_interpolation (hm : 1 ≤
-    finrank ℝ E) {Z : TriangularFamily M} (hZ : IsInterpolating vol 𝓔 Z) :
+theorem theorem1_interpolation (hm : 1 ≤ finrank ℝ E)
+    {Z : TriangularFamily M} (hZ : IsInterpolating vol 𝓔 Z) :
     Z.UniformlySeparated ∧ upperDensity vol 𝓔 Z ≤ 1 := by
   obtain ⟨S, hS⟩ := exists_isLaplace I M
   have h := hS.isLocalized hm
@@ -144,8 +143,8 @@ theorem theorem1_interpolation (hm : 1 ≤
   exact h.theorem8_interpolation hm hZ
 
 /-- **Theorem 9.** -/
-theorem theorem9 (hm : 1 ≤
-    finrank ℝ E) (hE : IsAdmissible 𝓔) {Z : TriangularFamily M} (hZ : IsFeketeFamily 𝓔 Z) {ε : ℝ}
+theorem theorem9 (hm : 1 ≤ finrank ℝ E)
+    (hE : IsAdmissible 𝓔) {Z : TriangularFamily M} (hZ : IsFeketeFamily 𝓔 Z) {ε : ℝ}
     (hε : 0 < ε) : IsMZ vol 𝓔 ⟨fun L ↦ Z.card ((1 + ε) * L), fun L ↦ Z.pt ((1 + ε) * L)⟩ := by
   rename' hE => hE'
   obtain ⟨S, hS⟩ := exists_isLaplace I M
@@ -155,8 +154,8 @@ theorem theorem9 (hm : 1 ≤
   exact h.theorem9 hE' hZ hε
 
 /-- **Theorem 10.** -/
-theorem theorem10 (hm : 1 ≤
-    finrank ℝ E) (hE : IsAdmissible 𝓔) {Z : TriangularFamily M} {ε : ℝ} (hε : 0 < ε) (hε1 : ε < 1)
+theorem theorem10 (hm : 1 ≤ finrank ℝ E)
+    (hE : IsAdmissible 𝓔) {Z : TriangularFamily M} {ε : ℝ} (hε : 0 < ε) (hε1 : ε < 1)
     (hZ : ∀ L : ℝ, 1 - ε ≤ L → IsFekete (𝓔 L) (Z.pt L)) :
     IsInterpolating vol 𝓔 ⟨fun L ↦ Z.card ((1 - ε) * L), fun L ↦ Z.pt ((1 - ε) * L)⟩ := by
   rename' hE => hE'
@@ -167,8 +166,8 @@ theorem theorem10 (hm : 1 ≤
   exact h.theorem10 hE' hε hε1 hZ
 
 /-- **Theorem 2 (= Theorem 11).** -/
-theorem theorem2 (hm : 1 ≤
-    finrank ℝ E) (hE : IsAdmissible 𝓔) {Z : TriangularFamily M} (hZ : IsFeketeFamily 𝓔 Z)
+theorem theorem2 (hm : 1 ≤ finrank ℝ E)
+    (hE : IsAdmissible 𝓔) {Z : TriangularFamily M} (hZ : IsFeketeFamily 𝓔 Z)
     {f : M → ℝ} (hf : Continuous f) :
     Tendsto (fun L : ℝ ↦ (∑ j, f (Z.pt L j)) / Z.card L) atTop (𝓝 ((∫ x,
       f x ∂vol) / (vol).real Set.univ)) := by

@@ -12,10 +12,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.RealProjectiveSpace
 /-!
 # The sphere and the real projective space are admissible
 
-On the sphere `E_L` consists of the spherical harmonics of the degrees `d` with `d (d + n - 1) ≤
-L²`, and the product of polynomials
-of degrees `d` and `d'` is a polynomial of degree `d + d'`. The real projective space is a quotient
-of the sphere.
+On the sphere `E_L` consists of the spherical harmonics of the degrees `d` with
+`d (d + n - 1) ≤ L²`, and the product of polynomials of degrees `d` and `d'` is a polynomial of
+degree `d + d'`. The real projective space is a quotient of the sphere.
 
 ## Implementation notes
 
@@ -35,6 +34,7 @@ open scoped ContDiff ENNReal Topology Manifold InnerProductSpace
 
 namespace BL
 
+/-- The dimension of `ℝᵈ⁺¹`, in the form used for the unit sphere. -/
 local instance (d : ℕ) : Fact (finrank ℝ (EuclideanSpace ℝ (Fin (d + 1))) = d + 1) :=
   ⟨finrank_euclideanSpace_fin⟩
 
@@ -135,8 +135,8 @@ theorem isAdmissible_sphere_euclidean (hn : 1 ≤ n) :
   exact key (Submodule.mul_mem_mul (span_gens L hf) (span_gens (ε * L) hg))
 
 /-- The sphere `𝕊ⁿ`, `n ≥ 1`, is admissible. -/
-theorem isAdmissible_sphere (hn : 1 ≤
-    n) : IsAdmissible (bandlimited (𝓡 n) (Metric.sphere (0 : V) 1)) := by
+theorem isAdmissible_sphere (hn : 1 ≤ n) :
+    IsAdmissible (bandlimited (𝓡 n) (Metric.sphere (0 : V) 1)) := by
   have h := isAdmissible_sphere_euclidean hn
   have : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ n
   let e : EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] V :=
@@ -148,8 +148,8 @@ theorem isAdmissible_sphere (hn : 1 ≤
   exact hi.laplaceBeltrami_comp ((hf _).of_le (by exact WithTop.coe_le_coe.2 le_top))
 
 /-- The real projective space is admissible. -/
-theorem isAdmissible_realProjectiveSpace (hn : 1 ≤
-    n) : IsAdmissible (bandlimited (𝓡 n) (RealProjectiveSpace n)) := by
+theorem isAdmissible_realProjectiveSpace (hn : 1 ≤ n) :
+    IsAdmissible (bandlimited (𝓡 n) (RealProjectiveSpace n)) := by
   have hi := RealProjectiveSpace.isLocalRiemannianIsometry_mk n
   refine IsAdmissible.of_surjective (hi.contMDiff.of_le (by simp))
     (RealProjectiveSpace.mk_surjective n) ?_ (isAdmissible_sphere_euclidean hn)

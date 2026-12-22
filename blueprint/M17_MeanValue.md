@@ -28,3 +28,10 @@ Choose `c` proportional to `e^{-Tλ_i²}φ_i(y)-⟨φ_i,g⟩`: `(∑_F(e^{-Tλ_i
 The same with `L^m` for `f²`. The bound with `B` is applied to `u(t)∈E_L` for each `t∈[T/2,T]`, and `∫u(t)² ≤ e²`: this is correct. For the gradient write that `exists_mean_value` is applied with `2K`. Take `L₀ ≥ 1`.
 
 **M17, `heat_diagonal`: range of `t`.** `∑e^{-2tλ_i²}φ_i(x)² ≤ Ct^{-m/2}` was proved for an argument `≤ 1`, and here the argument is `2t`. Assume `T ≤ min(s₀,1)/2`; it is enough, since `T → 0`.
+
+## Implementation notes
+
+The bound of the derivative of `F` for a subsolution is `IsHeatTest.integral_subsolution_le`; the
+regularity of `|∇u|²` is `heatFlow_normSq_mgradient`; the choice `T = L⁻²` is `heat_time`. In
+`Weyl.lean` the heat flow is `heatSum`, the bound of `J'` is `abs_integral_heatSum_error_le`, and
+the Cauchy–Schwarz inequality is Tau Ceti's.

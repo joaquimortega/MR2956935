@@ -5,7 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import BeurlingLandau.Manifold.MeanValue
 public import BeurlingLandau.Manifold.Weyl
 public import BeurlingLandau.Manifold.Propagation
 public import BeurlingLandau.Manifold.Volume
@@ -34,6 +33,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable [Nonempty M]
 
+/-- The eigenfunctions of the Laplacian form a localized spectral system. -/
 theorem SpectralSystem.IsLaplace.isLocalized {S : SpectralSystem M (riemannianVolume I M)}
     (h : S.IsLaplace I)
     (hm : 1 ≤ finrank ℝ E) : S.IsLocalized (finrank ℝ E) := by

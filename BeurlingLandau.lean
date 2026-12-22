@@ -25,6 +25,7 @@ public import BeurlingLandau.Manifold.Admissible
 public import BeurlingLandau.Manifold.Bridge
 public import BeurlingLandau.Manifold.Chart
 public import BeurlingLandau.Manifold.Gaussian
+public import BeurlingLandau.Manifold.HeatModel
 public import BeurlingLandau.Manifold.HeatTest
 public import BeurlingLandau.Manifold.Localized
 public import BeurlingLandau.Manifold.Main

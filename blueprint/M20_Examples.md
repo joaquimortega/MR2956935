@@ -57,3 +57,10 @@ Fix: add to M20.1 (compiled: these instances suffice to call `exists_isLaplace`;
 The auxiliary distance has the right topology. `IsRiemannianManifold` is not needed for `exists_isLaplace` and `E_eq`. For the product, take the bases asked by `eigenspace_smoothLaplaceBeltrami_prod_eq_span` from `SobolevH1.exists_hilbertBasis_smoothLaplaceBeltrami_eq_neg_smul`.
 
 **M20.8: Klein bottle.** Tau Ceti has `KleinBottle.lean`, with a local isometry from `ℂ`, not from a torus. To use item 4, factor it through the torus.
+
+## Implementation notes
+
+`IsAdmissible.prod` uses `tensor_mem_bandlimited`; `mem_bandlimited_of_comp` uses
+`exists_aeval_lapEnd_eq_zero`; on the torus the steps are `eq_zero_of_forall_inner_toLp_wave_eq_zero`
+(Stone–Weierstrass), `finiteDimensional_span_waveMap` and `mem_span_wave_of_eigen`. Item 8 is not
+formalized.

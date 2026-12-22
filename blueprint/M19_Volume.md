@@ -16,3 +16,9 @@ This result is only used to have Lemma 5 for all `L≥1`, `R>0`; the main theore
 **M19.1, `exists_volume_ball`: a shorter route for both bounds.** Fix `C > 1` and `p`. `exists_isNormalDomain_ball_norm_mfderiv_bounds` gives `R`; then `IsLocalDiffeomorphOn.riemannianVolume_eball_bounds_of_norm_mfderiv` (`VolumeDensity/LocalBallComparison`), at the centre `w`, `‖w‖ < R/2`, gives for `Cr < R/2`
 `vol B(exp_p w, r) ≤ C^m|B(w,Cr)|` and `|B(w,r/C)| ≤ C^m vol B(exp_p w, r)`,
 that is `C^{-2m}c₀r^m ≤ vol B(y,r) ≤ C^{2m}c₀r^m` for every `y` near `p`. Its hypotheses on the norm of the differential match (`scratch/rv2_c.lean`; two side conditions left as `sorry`: the local diffeomorphism on the closed ball, contained in the normal domain, and the compactness of that ball). Convert with `riemannianVolume_eq_volume`, `Metric.eball_ofReal` and `measureReal_def`. The proof written in M19.1 is also correct.
+
+## Implementation notes
+
+The annuli are estimated in lemmas for the exponential map in the frame of the trivialization, a
+uniform bound of the Haar measure of its images, and the part of an annulus in one compact ball.
+`Localized.lean` and `Main.lean` are as above.

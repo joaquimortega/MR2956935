@@ -35,3 +35,11 @@ theorem exists_isLaplace :
 **M15.8, `abs_sub_le_of_norm_mgradient_le`.** `IsRiemannianManifold.lipschitzWith_of_norm_mfderiv_le` asks for a constant `C ≠ 0`. Apply it with `B+ε` and let `ε → 0`. `B ≥ 0` because `M` has the point `x`. Convert norms with `norm_mgradient_eq_norm_mvfderiv`.
 
 **M15.9, `exists_bochner`.** The instance for the Ricci bound is found: `(leviCivitaConnection I M).exists_bound_abs_ricciTensor_unit_of_isCompact isCompact_univ` compiled. The Bochner formula has the term `mvfderiv I (Δf) x (∇f x)`; convert it with `inner_mgradient`. Green's identities ask for `HasCompactSupport`: use `HasCompactSupport.of_compactSpace`.
+
+## Implementation notes
+
+`Chart.lean` comes before `Setup.lean` in the import order. It holds the lemmas used by several
+files: differentiation under the integral on a compact space, the gradient and the Laplacian of
+finite sums, and the divergence form of the Laplacian in a chart
+(`sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix`), from which both the chart formula and
+`laplacian_eq` of M21 follow. `contMDiff_of_mem_bandlimited` is in `Setup.lean`.

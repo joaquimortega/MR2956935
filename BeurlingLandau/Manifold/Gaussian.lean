@@ -6,14 +6,14 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import BeurlingLandau.Defs
+public import TauCeti.Analysis.Calculus.ContDiff.Matrix
 
 /-!
 # Gaussian functions with frozen coefficients
 
 Computations in a finite-dimensional space `E` with a basis `e`. The function
 `(4πs)^{-n/2} exp (-⟨G(y)(x - y), x - y⟩ / 4s)` is an approximate solution of the heat equation of
-an operator
-`∑ (G⁻¹)_{ij} ∂_i ∂_j + ∑ b_j ∂_j`.
+an operator `∑ (G⁻¹)_{ij} ∂_i ∂_j + ∑ b_j ∂_j`.
 
 ## Implementation notes
 
@@ -40,15 +40,18 @@ noncomputable def gaussian (A : Matrix (Fin n) (Fin n) ℝ) (s : ℝ) (v : E) : 
 
 variable {e}
 
+/-- `quadForm` as a dot product of coordinate vectors. -/
 private lemma quadForm_eq_dotProduct (A : Matrix (Fin n) (Fin n) ℝ) (v : E) :
     quadForm e A v = e.equivFun v ⬝ᵥ (A *ᵥ e.equivFun v) := by
   simp only [quadForm, dotProduct, Matrix.mulVec, Basis.equivFun_apply, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
+/-- The coordinates in a basis are smooth. -/
 private lemma contDiff_repr [FiniteDimensional ℝ E] (i : Fin n) :
     ContDiff ℝ ∞ (fun v : E ↦ e.repr v i) :=
   (LinearMap.toContinuousLinearMap (e.coord i)).contDiff
 
+/-- A quadratic form is smooth. -/
 private lemma contDiff_quadForm [FiniteDimensional ℝ E] (A : Matrix (Fin n) (Fin n) ℝ) :
     ContDiff ℝ ∞ (quadForm e A) :=
   ContDiff.sum fun i _ ↦ ContDiff.sum fun j _ ↦
@@ -60,11 +63,12 @@ lemma gaussian_nonneg (A : Matrix (Fin n) (Fin n) ℝ) {s : ℝ} (hs : 0 < s) (v
   unfold gaussian
   positivity
 
-theorem integral_gaussian [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {A : Matrix
-    (Fin n) (Fin n) ℝ}
+/-- The Gaussian function of a positive definite matrix `A` is integrable, with integral
+`(det A)^{-1/2}`. -/
+theorem integral_gaussian [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : A.PosDef) {s : ℝ} (hs : 0 < s) :
     Integrable (gaussian e A s) e.addHaar ∧ ∫ v, gaussian e A s v ∂e.addHaar = (√A.det)⁻¹ := by
-  classical
   open scoped MatrixOrder in
   obtain ⟨B, hBB, hBt, hBdet⟩ : ∃ B : Matrix (Fin n) (Fin n) ℝ,
       B * B = A ∧ B.transpose = B ∧ B.det = √A.det := by
@@ -148,6 +152,7 @@ noncomputable def gaussianDeriv (e : Basis (Fin n) ℝ E) (A : Matrix (Fin n) (F
     (v : E) : ℝ :=
   (quadForm e A v / (4 * s ^ 2) - n / (2 * s)) * gaussian e A s v
 
+/-- The derivative of the Gaussian function in the time variable. -/
 theorem hasDerivAt_gaussian (A : Matrix (Fin n) (Fin n) ℝ) {s : ℝ} (hs : 0 < s) (v : E) :
     HasDerivAt (fun s ↦ gaussian e A s v) (gaussianDeriv e A s v) s := by
   have h4 : (4 * Real.pi * s) ≠ 0 := by positivity
@@ -161,13 +166,39 @@ theorem hasDerivAt_gaussian (A : Matrix (Fin n) (Fin n) ℝ) {s : ℝ} (hs : 0 <
   field_simp [Real.pi_ne_zero, hs.ne']
   ring
 
+/-- A Gaussian function is smooth in the space variable. -/
 theorem contDiff_gaussian [FiniteDimensional ℝ E] (A : Matrix (Fin n) (Fin n) ℝ) (s : ℝ) :
     ContDiff ℝ ∞ (gaussian e A s) :=
   contDiff_const.mul (Real.contDiff_exp.comp ((contDiff_quadForm A).neg.div_const _))
 
+/-- A Gaussian function and its time derivative are continuous in `(s, v)`. -/
+lemma continuousOn_gaussian_family [FiniteDimensional ℝ E] (A : Matrix (Fin n) (Fin n) ℝ) :
+    ContinuousOn (fun q : ℝ × E ↦ gaussian e A q.1 q.2)
+      (Set.Ioo 0 1 ×ˢ Set.univ) ∧
+    ContinuousOn (fun q : ℝ × E ↦ gaussianDeriv e A q.1 q.2)
+      (Set.Ioo 0 1 ×ˢ Set.univ) := by
+  have hQc : Continuous (quadForm e A) := by
+    have h : ∀ i, Continuous (fun v : E ↦ e.repr v i) := fun i ↦
+      (LinearMap.toContinuousLinearMap (e.coord i)).continuous
+    exact continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
+      (continuous_const.mul (h i)).mul (h j)
+  have h1 : ContinuousOn (fun q : ℝ × E ↦ gaussian e A q.1 q.2)
+      (Set.Ioo 0 1 ×ˢ Set.univ) := by
+    refine ContinuousOn.mul (ContinuousOn.rpow_const (by fun_prop) fun q hq ↦ Or.inl ?_) ?_
+    · have := hq.1.1
+      positivity
+    · refine Real.continuous_exp.comp_continuousOn (ContinuousOn.div
+        (hQc.comp continuous_snd).neg.continuousOn (by fun_prop) fun q hq ↦ ?_)
+      exact mul_ne_zero four_ne_zero hq.1.1.ne'
+  refine ⟨h1, ContinuousOn.mul (ContinuousOn.sub ?_ ?_) h1⟩
+  · refine ContinuousOn.div (hQc.comp continuous_snd).continuousOn (by fun_prop) fun q hq ↦ ?_
+    exact mul_ne_zero four_ne_zero (pow_ne_zero 2 hq.1.1.ne')
+  · refine ContinuousOn.div continuousOn_const (by fun_prop) fun q hq ↦ ?_
+    exact mul_ne_zero two_ne_zero hq.1.1.ne'
+
 /-- Uniform Gaussian bounds for `y` in a compact set. -/
-theorem exists_gaussian_le [FiniteDimensional ℝ E] {K : Set E} (hK : IsCompact K) {G : E →
-    Matrix (Fin n) (Fin n) ℝ}
+theorem exists_gaussian_le [FiniteDimensional ℝ E] {K : Set E} (hK : IsCompact K)
+    {G : E → Matrix (Fin n) (Fin n) ℝ}
     (hG : ContinuousOn G K) (hpos : ∀ y ∈ K, (G y).PosDef) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ y ∈ K, ∀ s : ℝ, 0 < s → ∀ v : E,
       gaussian e (G y) s v ≤ C * s ^ (-(n : ℝ) / 2) * Real.exp (-c * ‖v‖ ^ 2 / s) := by
@@ -212,6 +243,7 @@ theorem exists_gaussian_le [FiniteDimensional ℝ E] {K : Set E} (hK : IsCompact
   rw [show -(c / 4) * ‖v‖ ^ 2 / s = -(c * ‖v‖ ^ 2) / (4 * s) by ring]
   gcongr
 
+/-- The derivative of a quadratic form. -/
 private lemma hasFDerivAt_quadForm [FiniteDimensional ℝ E] (A : Matrix (Fin n) (Fin n) ℝ)
     (w : E) : HasFDerivAt (quadForm e A)
       (∑ i, ∑ j, ((A i j * e.repr w i) • LinearMap.toContinuousLinearMap (e.coord j) +
@@ -277,6 +309,7 @@ private lemma fderiv_fderiv_gaussian [FiniteDimensional ℝ E] {A : Matrix (Fin 
     _root_.neg_apply, smul_eq_mul, Pi.neg_apply, fderiv_gaussian hA, h3, h4]
   ring
 
+/-- The second derivatives of a product of smooth functions. -/
 private lemma fderiv_fderiv_mul {f g : E → ℝ} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
     (v a c : E) :
     fderiv ℝ (fun w ↦ fderiv ℝ (fun u ↦ f u * g u) w a) v c =
@@ -297,6 +330,8 @@ private lemma fderiv_fderiv_mul {f g : E → ℝ} (hf : ContDiff ℝ ∞ f) (hg 
   rw [h1, h2.fderiv]
   rfl
 
+/-- Contraction of the second derivatives of the Gaussian function with `A⁻¹`; this cancels the time
+derivative. -/
 private lemma sum_inv_mul_eq {A : Matrix (Fin n) (Fin n) ℝ} (hA : ∀ i j, A i j = A j i)
     (hdet : IsUnit A.det) (s : ℝ) (v : E) :
     ∑ i, ∑ j, A⁻¹ i j * ((A *ᵥ e.equivFun v) i / (2 * s) * ((A *ᵥ e.equivFun v) j / (2 * s)) -
@@ -323,6 +358,7 @@ private lemma sum_inv_mul_eq {A : Matrix (Fin n) (Fin n) ℝ} (hA : ∀ i j, A i
   simp only [h3, Finset.sum_sub_distrib, ← Finset.sum_mul]
   rw [h1, h2, ← div_eq_mul_inv, ← div_eq_mul_inv]
 
+/-- A finite family of continuous functions is uniformly bounded on a compact set. -/
 private lemma exists_abs_le_of_isCompact {X ι : Type*} [TopologicalSpace X] [Finite ι]
     {S : Set X} (hS : IsCompact S) {f : ι → X → ℝ} (hf : ∀ i, ContinuousOn (f i) S) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ i, ∀ x ∈ S, |f i x| ≤ M := by
@@ -332,14 +368,8 @@ private lemma exists_abs_le_of_isCompact {X ι : Type*} [TopologicalSpace X] [Fi
   exact ((hC i x hx).trans (le_abs_self _)).trans
     (Finset.single_le_sum (f := fun i ↦ |C i|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
 
-private lemma contDiffOn_det [FiniteDimensional ℝ E] {M : E → Matrix (Fin n) (Fin n) ℝ}
-    {V : Set E} (hM : ∀ i j, ContDiffOn ℝ 1 (fun z ↦ M z i j) V) :
-    ContDiffOn ℝ 1 (fun z ↦ (M z).det) V := by
-  simp only [Matrix.det_apply]
-  exact ContDiffOn.sum fun σ _ ↦ (contDiffOn_prod fun i _ ↦ hM _ _).const_smul _
-
 /-- The entries of the inverse matrix are Lipschitz on a compact convex set. -/
-private lemma exists_lipschitz_inv [FiniteDimensional ℝ E] {U : Set E} (hU : IsCompact U)
+private lemma exists_lipschitz_inv {U : Set E} (hU : IsCompact U)
     (hconv : Convex ℝ U) {G : E → Matrix (Fin n) (Fin n) ℝ} (hpos : ∀ y ∈ U, (G y).PosDef)
     (hG : ∀ i j, ∃ V, IsOpen V ∧ U ⊆ V ∧ ContDiffOn ℝ 1 (fun y ↦ G y i j) V) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ i j, ∀ x ∈ U, ∀ y ∈ U, |(G x)⁻¹ i j - (G y)⁻¹ i j| ≤ L * ‖x - y‖ := by
@@ -351,7 +381,7 @@ private lemma exists_lipschitz_inv [FiniteDimensional ℝ E] {U : Set E} (hU : I
     fun i j ↦ (hVc i j).mono (Set.iInter_subset (fun p : Fin n × Fin n ↦ V p.1 p.2) (i, j))
   set W' : Set E := W ∩ (fun z ↦ (G z).det) ⁻¹' {0}ᶜ
   have hW'o : IsOpen W' :=
-    (contDiffOn_det hGW).continuousOn.isOpen_inter_preimage hWo isOpen_compl_singleton
+    (ContDiffOn.matrix_det hGW).continuousOn.isOpen_inter_preimage hWo isOpen_compl_singleton
   have hUW' : U ⊆ W' := fun z hz ↦ ⟨hUW hz, (hpos z hz).det_pos.ne'⟩
   have hinv : ∀ i j, ContDiffOn ℝ 1 (fun z ↦ (G z)⁻¹ i j) W' := by
     intro i j
@@ -361,8 +391,8 @@ private lemma exists_lipschitz_inv [FiniteDimensional ℝ E] {U : Set E} (hU : I
       rw [Matrix.inv_def, Matrix.smul_apply, Matrix.adjugate_apply, Ring.inverse_eq_inv',
         smul_eq_mul]
     rw [h]
-    refine (((contDiffOn_det hGW).mono Set.inter_subset_left).inv fun z hz ↦ hz.2).mul
-      (contDiffOn_det fun k l ↦ ?_)
+    refine (((ContDiffOn.matrix_det hGW).mono Set.inter_subset_left).inv fun z hz ↦ hz.2).mul
+      (ContDiffOn.matrix_det fun k l ↦ ?_)
     simp only [Matrix.updateRow_apply]
     split_ifs
     · exact contDiffOn_const
@@ -375,6 +405,7 @@ private lemma exists_lipschitz_inv [FiniteDimensional ℝ E] {U : Set E} (hU : I
     (fun z hz ↦ ((hinv i j).contDiffAt (hW'o.mem_nhds (hUW' hz))).differentiableAt one_ne_zero)
     (fun z hz ↦ (le_abs_self _).trans (hL (i, j) z hz)) hy hx
 
+/-- A cubic factor is absorbed by half of a Gaussian decay. -/
 private lemma pow_three_mul_exp_le {c τ : ℝ} (hc : 0 < c) (hτ : 0 ≤ τ) :
     (1 + τ) ^ 3 * Real.exp (-c * τ ^ 2) ≤
       4 / min 1 (c / 4) ^ 2 * Real.exp (-(c / 2) * τ ^ 2) := by
@@ -404,6 +435,7 @@ private lemma pow_three_mul_exp_le {c τ : ℝ} (hc : 0 < c) (hτ : 0 ≤ τ) :
   rw [mul_assoc, ← Real.exp_add]
   ring_nf
 
+/-- A bound for the entries of `A v` in coordinates. -/
 private lemma abs_mulVec_repr_le [FiniteDimensional ℝ E] {A : Matrix (Fin n) (Fin n) ℝ}
     {j : Fin n} {M : ℝ} (hM : 0 ≤ M) (hA : ∀ k, |A j k| ≤ M) (v : E) :
     |(A *ᵥ e.equivFun v) j| ≤
@@ -492,6 +524,7 @@ private lemma abs_error_le {M w q Γ χ : ℝ} {N D1 b : Fin n → ℝ} {δ a H 
   have h3 : 0 ≤ M ^ 6 * (w ^ 3 * q * Γ) := by positivity
   linear_combination h3
 
+/-- Division of a bound `M² t` by `2 s`. -/
 private lemma abs_div_two_mul_le {a M s t : ℝ} (hs : 0 < s) (h : |a| ≤ M * (M * t)) :
     |a / (2 * s)| ≤ M ^ 2 * (t / s) := by
   rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * s), div_le_iff₀ (by positivity)]
@@ -500,6 +533,8 @@ private lemma abs_div_two_mul_le {a M s t : ℝ} (hs : 0 < s) (h : |a| ≤ M * (
   linarith [abs_nonneg a]
 
 omit [NormedSpace ℝ E] in
+/-- The entries of the inverse of a continuous family of positive definite matrices are bounded on a
+compact set. -/
 private lemma exists_abs_inv_le {U : Set E} (hU : IsCompact U)
     {G : E → Matrix (Fin n) (Fin n) ℝ} (hpos : ∀ y ∈ U, (G y).PosDef)
     (hG : ∀ i j, ContinuousOn (fun y ↦ G y i j) U) :
@@ -517,6 +552,7 @@ private lemma exists_abs_inv_le {U : Set E} (hU : IsCompact U)
         (h.comp_continuousWithinAt hGx)
   exact ⟨M, hM0, fun i j x hx ↦ hM (i, j) x hx⟩
 
+/-- A smooth compactly supported function and its first two derivatives are bounded. -/
 private lemma exists_cutoff_bounds {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) :
     ∃ X : ℝ, 0 ≤ X ∧ (∀ v, |χ v| ≤ X) ∧ (∀ v j, |fderiv ℝ χ v (e j)| ≤ X) ∧
       ∀ v i j, |fderiv ℝ (fun w ↦ fderiv ℝ χ w (e j)) v (e i)| ≤ X := by
@@ -733,8 +769,8 @@ private lemma weighted_gaussian_le {c0 C0 K0 s r Γ : ℝ} (n : ℕ) (hc0 : 0 < 
 theorem exists_heat_error_le [FiniteDimensional ℝ E] {K U : Set E} (hK : IsCompact K)
     (hKU : K ⊆ U) (hU : IsCompact U)
     (hconv : Convex ℝ U) {G : E → Matrix (Fin n) (Fin n) ℝ} (hpos : ∀ y ∈ U, (G y).PosDef)
-    (hG : ∀ i j, ∃ V, IsOpen V ∧ U ⊆ V ∧ ContDiffOn ℝ 1 (fun y ↦ G y i j) V) {b : E → Fin n →
-      ℝ} (hb : ContinuousOn b U)
+    (hG : ∀ i j, ∃ V, IsOpen V ∧ U ⊆ V ∧ ContDiffOn ℝ 1 (fun y ↦ G y i j) V)
+    {b : E → Fin n → ℝ} (hb : ContinuousOn b U)
     {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ y ∈ K, ∀ s : ℝ, 0 < s → s ≤ 1 → ∀ x ∈ U,
       |χ (x - y) * gaussianDeriv e (G y) s (x - y) -

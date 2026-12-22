@@ -28,3 +28,10 @@ Take `s₀=1`.
 
 ## Added after the implementation
 In `exists_heat_error_le` it is not used that `χ=1` near `0`: the terms with derivatives of `χ` are at most `C(1+|v|/s)Γ_s`, and `1≤s^{-1/2}`.
+
+## Implementation notes
+
+The code is in three files: `Gaussian.lean` (computations with a basis), `HeatModel.lean`
+(Gaussian integrals, extension by zero of a function read in a chart, the metric and the density in a
+chart, cut-off functions) and `HeatTest.lean` (`IsHeatTest` and the estimates in one chart).
+The determinant of a matrix of `C¹` functions is Tau Ceti's `ContDiffOn.matrix_det`.

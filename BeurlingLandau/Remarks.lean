@@ -13,6 +13,11 @@ public import BeurlingLandau.Density
 The definitions in terms of the normalized reproducing kernels (frames and Riesz sequences), and
 the equivalence of
 the real definitions with those for complex-valued functions.
+
+## Implementation notes
+
+* NOTEBOOK: the left side of Remark 3 carries a factor `1 / k_L` in the paper, which has to be
+  deleted: for `m_L = 1` the middle term is `|c|²`.
 -/
 
 @[expose] public section
@@ -29,9 +34,24 @@ variable {M : Type*} [MeasurableSpace M] (μ : Measure M) (E : ℝ → Submodule
 /-- The complex-valued functions with real and imaginary parts in `V`: the complex span of `V`. -/
 def complexSpace (V : Submodule ℝ (M → ℝ)) : Submodule ℂ (M → ℂ) where
   carrier := {f | (fun x ↦ (f x).re) ∈ V ∧ (fun x ↦ (f x).im) ∈ V}
-  add_mem' := by sorry
-  zero_mem' := by sorry
-  smul_mem' := by sorry
+  add_mem' := fun hf hg ↦ ⟨V.add_mem hf.1 hg.1, V.add_mem hf.2 hg.2⟩
+  zero_mem' := ⟨V.zero_mem, V.zero_mem⟩
+  smul_mem' := fun c f hf ↦ by
+    constructor
+    · have : (fun x ↦ ((c • f) x).re) =
+          c.re • (fun x ↦ (f x).re) - c.im • (fun x ↦ (f x).im) := by
+        funext x
+        simp [Complex.mul_re]
+      change (fun x ↦ ((c • f) x).re) ∈ V
+      rw [this]
+      exact V.sub_mem (V.smul_mem _ hf.1) (V.smul_mem _ hf.2)
+    · have : (fun x ↦ ((c • f) x).im) =
+          c.re • (fun x ↦ (f x).im) + c.im • (fun x ↦ (f x).re) := by
+        funext x
+        simp [Complex.mul_im]
+      change (fun x ↦ ((c • f) x).im) ∈ V
+      rw [this]
+      exact V.add_mem (V.smul_mem _ hf.2) (V.smul_mem _ hf.1)
 
 /-- Definition 2 for complex-valued functions. -/
 def IsMZComplex (Z : TriangularFamily M) : Prop :=
@@ -51,14 +71,61 @@ def IsInterpolatingComplex (Z : TriangularFamily M) : Prop :=
 
 variable {μ E}
 
+omit [MeasurableSpace M] in
+/-- A real function, seen as a complex one, is in the complex span. -/
+private theorem ofReal_mem_complexSpace {V : Submodule ℝ (M → ℝ)} {f : M → ℝ} (hf : f ∈ V) :
+    (fun x ↦ (f x : ℂ)) ∈ complexSpace V :=
+  ⟨by simpa using hf, by
+    change (fun _ ↦ (0 : ℝ)) ∈ V
+    exact V.zero_mem⟩
+
+private theorem norm_sq_eq_re_add_im (z : ℂ) : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  ring
+
+private theorem integral_norm_sq_eq {f : M → ℂ} (h1 : Integrable (fun x ↦ (f x).re ^ 2) μ)
+    (h2 : Integrable (fun x ↦ (f x).im ^ 2) μ) :
+    ∫ x, ‖f x‖ ^ 2 ∂μ = (∫ x, (f x).re ^ 2 ∂μ) + ∫ x, (f x).im ^ 2 ∂μ := by
+  simp only [norm_sq_eq_re_add_im]
+  exact integral_add h1 h2
+
 theorem isMZComplex_iff (hint : ∀ L, ∀ f ∈ E L,
     Integrable (fun x ↦ f x ^ 2) μ) (Z : TriangularFamily M) :
     IsMZComplex μ E Z ↔ IsMZ μ E Z := by
-  sorry
+  refine and_congr_right fun _ ↦ exists_congr fun C ↦ and_congr_right fun _ ↦
+    forall_congr' fun L ↦ forall_congr' fun _ ↦ ⟨fun H f hf ↦ ?_, fun H f hf ↦ ?_⟩
+  · simpa using H _ (ofReal_mem_complexSpace hf)
+  · have h1 := H _ hf.1
+    have h2 := H _ hf.2
+    rw [integral_norm_sq_eq (hint L _ hf.1) (hint L _ hf.2)]
+    simp only [norm_sq_eq_re_add_im, Finset.sum_add_distrib, mul_add]
+    exact ⟨add_le_add h1.1 h2.1, add_le_add h1.2 h2.2⟩
 
 theorem isInterpolatingComplex_iff (hint : ∀ L, ∀ f ∈ E L, Integrable (fun x ↦ f x ^ 2) μ)
     (Z : TriangularFamily M) : IsInterpolatingComplex μ E Z ↔ IsInterpolating μ E Z := by
-  sorry
+  refine and_congr_right fun _ ↦ ⟨fun H c hc ↦ ?_, fun H c hc ↦ ?_⟩
+  · obtain ⟨f, hfE, ⟨B, hB⟩, hfc⟩ := H (fun L j ↦ (c L j : ℂ)) (by simpa using hc)
+    refine ⟨fun L x ↦ (f L x).re, fun L hL ↦ (hfE L hL).1, ⟨B, fun L hL ↦ ?_⟩,
+      fun L hL j ↦ by simp [hfc L hL j]⟩
+    have h1 := hB L hL
+    rw [integral_norm_sq_eq (hint L _ (hfE L hL).1) (hint L _ (hfE L hL).2)] at h1
+    exact le_trans (le_add_of_nonneg_right (integral_nonneg fun x ↦ sq_nonneg _)) h1
+  · obtain ⟨B, hB⟩ := hc
+    have hpart : ∀ π : ℂ → ℝ, (∀ z, π z ^ 2 ≤ ‖z‖ ^ 2) →
+        ∃ B : ℝ, ∀ L : ℝ, 1 ≤ L → (1 / (finrank ℝ (E L) : ℝ)) * ∑ j, π (c L j) ^ 2 ≤ B :=
+      fun π hπ ↦ ⟨B, fun L hL ↦ le_trans (mul_le_mul_of_nonneg_left
+        (Finset.sum_le_sum fun j _ ↦ hπ _) (by positivity)) (hB L hL)⟩
+    obtain ⟨f, hfE, ⟨B1, hB1⟩, hfc⟩ := H (fun L j ↦ (c L j).re) (hpart Complex.re fun z ↦ by
+      rw [norm_sq_eq_re_add_im]
+      exact le_add_of_nonneg_right (sq_nonneg _))
+    obtain ⟨g, hgE, ⟨B2, hB2⟩, hgc⟩ := H (fun L j ↦ (c L j).im) (hpart Complex.im fun z ↦ by
+      rw [norm_sq_eq_re_add_im]
+      exact le_add_of_nonneg_left (sq_nonneg _))
+    set F : ℝ → M → ℂ := fun L x ↦ ⟨f L x, g L x⟩
+    refine ⟨F, fun L hL ↦ ⟨hfE L hL, hgE L hL⟩, ⟨B1 + B2, fun L hL ↦ ?_⟩,
+      fun L hL j ↦ Complex.ext (hfc L hL j) (hgc L hL j)⟩
+    rw [integral_norm_sq_eq (f := F L) (hint L _ (hfE L hL)) (hint L _ (hgE L hL))]
+    exact add_le_add (hB1 L hL) (hB2 L hL)
 
 end Complex
 
@@ -68,6 +135,61 @@ variable {M : Type*} [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSp
   [BorelSpace M]
   {μ : Measure M} [IsFiniteMeasure μ] {S : SpectralSystem M μ} {m : ℕ}
 
+omit [CompactSpace M] [Nonempty M] [BorelSpace M] [IsFiniteMeasure μ] in
+/-- The kernels `K_L(z, ·)` belong to `E_L`. -/
+private theorem K_mem_E (L : ℝ) (z : M) : S.K L z ∈ S.E L :=
+  S.sum_mem_E fun i ↦ S.φ i z
+
+omit [Nonempty M] in
+/-- The integral against a normalized reproducing kernel is a normalized value. -/
+private theorem integral_mul_normalized {L : ℝ} {f : M → ℝ} (hf : f ∈ S.E L) (z : M) (a : ℝ) :
+    ∫ w, f w * (S.K L z w / a) ∂μ = f z / a := by
+  have : ∀ w, f w * (S.K L z w / a) = S.K L z w * f w / a := fun w ↦ by ring
+  simp only [this]
+  rw [integral_div, ← S.reproducing hf z]
+
+/-- `∑_j |f(z_j)|² / K_L(z_j, z_j)` is comparable with `k_L⁻¹ ∑_j |f(z_j)|²`. -/
+private theorem exists_sum_normalized_bounds (h : S.IsLocalized m) :
+    ∃ a b : ℝ, 0 < a ∧ 0 < b ∧ ∀ L : ℝ, 1 ≤ L → ∀ (n : ℕ) (x : Fin n → M) (v : Fin n → ℝ),
+      a * (1 / (finrank ℝ (S.E L) : ℝ) * ∑ j, v j ^ 2) ≤
+        ∑ j, (v j / √(S.K L (x j) (x j))) ^ 2 ∧
+      ∑ j, (v j / √(S.K L (x j) (x j))) ^ 2 ≤
+        b * (1 / (finrank ℝ (S.E L) : ℝ) * ∑ j, v j ^ 2) := by
+  obtain ⟨c, C, hc, hC, hdiag⟩ := h.exists_diag_bounds
+  obtain ⟨ck, Ck, hck, hCk, hk⟩ := h.exists_finrank_bounds
+  refine ⟨ck / C, Ck / c, div_pos hck hC, div_pos hCk hc, fun L hL n x v ↦ ?_⟩
+  have hL0 : 0 < L := one_pos.trans_le hL
+  have hLm : 0 < L ^ m := pow_pos hL0 m
+  set k : ℝ := (finrank ℝ (S.E L) : ℝ)
+  have hk0 : 0 < k := (mul_pos hck hLm).trans_le (hk L hL).1
+  have hsum : 0 ≤ ∑ j, v j ^ 2 := Finset.sum_nonneg fun j _ ↦ sq_nonneg _
+  have hKpos : ∀ j, 0 < S.K L (x j) (x j) := fun j ↦
+    (mul_pos hc hLm).trans_le (hdiag L hL (x j)).1
+  have he : ∀ j, (v j / √(S.K L (x j) (x j))) ^ 2 = v j ^ 2 / S.K L (x j) (x j) := fun j ↦ by
+    rw [div_pow, Real.sq_sqrt (hKpos j).le]
+  simp only [he]
+  constructor
+  · have h1 : ck / C * (1 / k) ≤ 1 / (C * L ^ m) := by
+      rw [div_mul_div_comm, mul_one, div_le_div_iff₀ (mul_pos hC hk0) (mul_pos hC hLm), one_mul]
+      have := mul_le_mul_of_nonneg_left (hk L hL).1 hC.le
+      linarith
+    rw [← mul_assoc]
+    refine (mul_le_mul_of_nonneg_right h1 hsum).trans ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun j _ ↦ ?_
+    rw [one_div_mul_eq_div]
+    exact div_le_div_of_nonneg_left (sq_nonneg _) (hKpos j) (hdiag L hL (x j)).2
+  · have h1 : 1 / (c * L ^ m) ≤ Ck / c * (1 / k) := by
+      rw [div_mul_div_comm, mul_one, div_le_div_iff₀ (mul_pos hc hLm) (mul_pos hc hk0), one_mul]
+      have := mul_le_mul_of_nonneg_left (hk L hL).2 hc.le
+      linarith
+    rw [← mul_assoc]
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right h1 hsum)
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun j _ ↦ ?_
+    rw [one_div_mul_eq_div]
+    exact div_le_div_of_nonneg_left (sq_nonneg _) (mul_pos hc hLm) (hdiag L hL (x j)).1
+
 /-- **Remark 2.** Marcinkiewicz–Zygmund families are those whose normalized reproducing kernels
 `K̃_L(z_j, ·) = K_L(z_j, ·) / ‖K_L(z_j, ·)‖₂` are frames of `E_L`, uniformly in `L`. -/
 theorem remark2 (h : S.IsLocalized m) (Z : TriangularFamily M) :
@@ -76,7 +198,65 @@ theorem remark2 (h : S.IsLocalized m) (Z : TriangularFamily M) :
         f w * (S.K L (Z.pt L j) w / √(S.K L (Z.pt L j) (Z.pt L j))) ∂μ) ^ 2 ∧
       ∑ j, (∫ w, f w * (S.K L (Z.pt L j) w / √(S.K L (Z.pt L j) (Z.pt L j))) ∂μ) ^ 2 ≤ C * ∫ x,
         f x ^ 2 ∂μ := by
-  sorry
+  obtain ⟨a, b, ha, hb, hab⟩ := h.exists_sum_normalized_bounds
+  have key : ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L,
+      a * (1 / (finrank ℝ (S.E L) : ℝ) * ∑ j, f (Z.pt L j) ^ 2) ≤
+        ∑ j, (∫ w, f w * (S.K L (Z.pt L j) w / √(S.K L (Z.pt L j) (Z.pt L j))) ∂μ) ^ 2 ∧
+      ∑ j, (∫ w, f w * (S.K L (Z.pt L j) w / √(S.K L (Z.pt L j) (Z.pt L j))) ∂μ) ^ 2 ≤
+        b * (1 / (finrank ℝ (S.E L) : ℝ) * ∑ j, f (Z.pt L j) ^ 2) := by
+    intro L hL f hf
+    simp only [integral_mul_normalized hf]
+    exact hab L hL _ (Z.pt L) fun j ↦ f (Z.pt L j)
+  have e1 : ∀ (C L : ℝ) (s : ℝ), C⁻¹ / (finrank ℝ (S.E L) : ℝ) * s =
+      C⁻¹ * (1 / (finrank ℝ (S.E L) : ℝ) * s) := fun C L s ↦ by ring
+  have e2 : ∀ (C L : ℝ) (s : ℝ), C / (finrank ℝ (S.E L) : ℝ) * s =
+      C * (1 / (finrank ℝ (S.E L) : ℝ) * s) := fun C L s ↦ by ring
+  constructor
+  · rintro ⟨-, C, hC, hineq⟩
+    refine ⟨max (b * C) (C / a), lt_max_of_lt_left (mul_pos hb hC), fun L hL f hf ↦ ?_⟩
+    obtain ⟨h1, h2⟩ := hineq L hL f hf
+    rw [e1, inv_mul_le_iff₀ hC] at h1
+    rw [e2] at h2
+    obtain ⟨h3, h4⟩ := key L hL f hf
+    have hI : 0 ≤ ∫ x, f x ^ 2 ∂μ := integral_nonneg fun x ↦ sq_nonneg _
+    have hD : 0 < max (b * C) (C / a) := lt_max_of_lt_left (mul_pos hb hC)
+    constructor
+    · rw [inv_mul_le_iff₀ hD]
+      have h5 : ∫ x, f x ^ 2 ∂μ ≤ C / a *
+          ∑ j, (∫ w, f w * (S.K L (Z.pt L j) w / √(S.K L (Z.pt L j) (Z.pt L j))) ∂μ) ^ 2 := by
+        refine h2.trans (le_trans (le_of_eq ?_)
+          (mul_le_mul_of_nonneg_left h3 (div_nonneg hC.le ha.le)))
+        rw [← mul_assoc (C / a), div_mul_cancel₀ _ ha.ne']
+      exact h5.trans (mul_le_mul_of_nonneg_right (le_max_right _ _)
+        (Finset.sum_nonneg fun j _ ↦ sq_nonneg _))
+    · refine h4.trans (le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) hI))
+      rw [mul_assoc]
+      exact mul_le_mul_of_nonneg_left h1 hb.le
+  · rintro ⟨C, hC, hineq⟩
+    have hD : 0 < max (C / a) (C * b) := lt_max_of_lt_right (mul_pos hC hb)
+    have hlow : ∀ L : ℝ, 1 ≤ L → ∀ f ∈ S.E L,
+        ∫ x, f x ^ 2 ∂μ ≤
+          max (C / a) (C * b) / (finrank ℝ (S.E L) : ℝ) * ∑ j, f (Z.pt L j) ^ 2 := by
+      intro L hL f hf
+      have h1 := (inv_mul_le_iff₀ hC).1 (hineq L hL f hf).1
+      have h4 := (key L hL f hf).2
+      have hs : 0 ≤ 1 / (finrank ℝ (S.E L) : ℝ) * ∑ j, f (Z.pt L j) ^ 2 :=
+        mul_nonneg (by positivity) (Finset.sum_nonneg fun j _ ↦ sq_nonneg _)
+      rw [e2]
+      refine h1.trans (le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) hs))
+      rw [mul_assoc]
+      exact mul_le_mul_of_nonneg_left h4 hC.le
+    refine ⟨fun L hL ↦ finrank_le_card_of_le (hlow L hL), _, hD, fun L hL f hf ↦
+      ⟨?_, hlow L hL f hf⟩⟩
+    have h2 := (hineq L hL f hf).2
+    have h3 := (key L hL f hf).1
+    have hI : 0 ≤ ∫ x, f x ^ 2 ∂μ := integral_nonneg fun x ↦ sq_nonneg _
+    rw [e1, inv_mul_le_iff₀ hD]
+    have h5 : 1 / (finrank ℝ (S.E L) : ℝ) * ∑ j, f (Z.pt L j) ^ 2 ≤
+        C / a * ∫ x, f x ^ 2 ∂μ := by
+      rw [div_mul_eq_mul_div C, le_div_iff₀ ha, mul_comm _ a]
+      exact h3.trans h2
+    exact h5.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hI)
 
 /-- **Remark 3**, corrected: interpolating families are those whose normalized reproducing kernels
 are Riesz sequences,
@@ -88,7 +268,196 @@ theorem remark3 (h : S.IsLocalized m) (Z : TriangularFamily M) :
         c j * (S.K L (Z.pt L j) w / √(S.K L (Z.pt L j) (Z.pt L j)))) ^ 2 ∂μ ∧
       ∫ w, (∑ j, c j * (S.K L (Z.pt L j) w / √(S.K L (Z.pt L j) (Z.pt L j)))) ^ 2 ∂μ ≤ C * ∑ j,
         c j ^ 2 := by
-  sorry
+  obtain ⟨a, b, -, hb, hab⟩ := h.exists_sum_normalized_bounds
+  -- the combination of the normalized kernels
+  set V : (L : ℝ) → (Fin (Z.card L) → ℝ) → M → ℝ := fun L c w ↦
+    ∑ j, c j * (S.K L (Z.pt L j) w / √(S.K L (Z.pt L j) (Z.pt L j))) with hVdef
+  have hVsum : ∀ L c, V L c =
+      ∑ j, (c j / √(S.K L (Z.pt L j) (Z.pt L j))) • S.K L (Z.pt L j) := by
+    intro L c
+    funext w
+    simp only [hVdef, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have hVE : ∀ L c, V L c ∈ S.E L := fun L c ↦ by
+    rw [hVsum]
+    exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (K_mem_E L _)
+  have hpair : ∀ L c, ∀ f ∈ S.E L, ∫ w, f w * V L c w ∂μ =
+      ∑ j, c j * (f (Z.pt L j) / √(S.K L (Z.pt L j) (Z.pt L j))) := by
+    intro L c f hf
+    simp only [hVdef, Finset.mul_sum]
+    rw [integral_finsetSum]
+    · refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [← integral_mul_normalized hf, ← integral_const_mul]
+      exact integral_congr_ae (.of_forall fun w ↦ by ring)
+    · intro j _
+      exact integrable_of_continuous_compact ((S.continuous_of_mem_E hf).mul
+        (continuous_const.mul ((S.continuous_of_mem_E (K_mem_E L _)).div_const _)))
+  have hsq : ∀ L c, ∫ w, V L c w ^ 2 ∂μ =
+      ∑ j, c j * (V L c (Z.pt L j) / √(S.K L (Z.pt L j) (Z.pt L j))) := by
+    intro L c
+    simp only [sq]
+    exact hpair L c _ (hVE L c)
+  change _ ↔ ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ c : Fin (Z.card L) → ℝ,
+    C⁻¹ * ∑ j, c j ^ 2 ≤ ∫ w, V L c w ^ 2 ∂μ ∧ ∫ w, V L c w ^ 2 ∂μ ≤ C * ∑ j, c j ^ 2
+  obtain ⟨c₁, C₁, hc₁, hC₁, hdiag⟩ := h.exists_diag_bounds
+  obtain ⟨ck, Ck, hck, hCk, hk⟩ := h.exists_finrank_bounds
+  have hkpos : ∀ L : ℝ, 1 ≤ L → (0 : ℝ) < finrank ℝ (S.E L) := fun L hL ↦
+    (mul_pos hck (pow_pos (one_pos.trans_le hL) m)).trans_le (hk L hL).1
+  have hsum0 : ∀ L (c : Fin (Z.card L) → ℝ), 0 ≤ ∑ j, c j ^ 2 := fun L c ↦
+    Finset.sum_nonneg fun j _ ↦ sq_nonneg _
+  constructor
+  · intro hZ
+    obtain ⟨s, hs, hsep⟩ := h.proposition1 hZ
+    obtain ⟨Cu, hCu, hup⟩ := h.exists_sum_sq_le hs
+    obtain ⟨C₂, hC₂, hint⟩ := hZ.lemma2 (fun L f hf g hg ↦ integrable_of_continuous_compact
+      ((S.continuous_of_mem_E hf).mul (S.continuous_of_mem_E hg)))
+    set D : ℝ := C₂ * C₁ / ck with hD
+    have hD0 : 0 < D := by positivity
+    refine ⟨max D (b * Cu), lt_max_of_lt_left hD0, fun L hL c ↦ ?_⟩
+    set I := ∫ w, V L c w ^ 2 ∂μ with hI
+    have hI0 : 0 ≤ I := integral_nonneg fun x ↦ sq_nonneg _
+    have hLm : 0 < L ^ m := pow_pos (one_pos.trans_le hL) m
+    have hKpos : ∀ j, 0 < S.K L (Z.pt L j) (Z.pt L j) := fun j ↦
+      (mul_pos hc₁ hLm).trans_le (hdiag L hL _).1
+    constructor
+    · rw [inv_mul_le_iff₀ (lt_max_of_lt_left hD0)]
+      refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) hI0)
+      set d : Fin (Z.card L) → ℝ := fun j ↦ c j * √(S.K L (Z.pt L j) (Z.pt L j)) with hd
+      obtain ⟨f, hfE, hfd, hfI⟩ := hint L hL d
+      have hfI' : ∫ x, f x ^ 2 ∂μ ≤ D * ∑ j, c j ^ 2 := by
+        refine hfI.trans ?_
+        have h1 : ∑ j, f (Z.pt L j) ^ 2 ≤ C₁ * L ^ m * ∑ j, c j ^ 2 := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_le_sum fun j _ ↦ ?_
+          rw [hfd, hd, mul_pow, Real.sq_sqrt (hKpos j).le, mul_comm]
+          exact mul_le_mul_of_nonneg_right (hdiag L hL _).2 (sq_nonneg _)
+        refine (mul_le_mul_of_nonneg_left h1 (div_nonneg hC₂.le (Nat.cast_nonneg _))).trans ?_
+        have h2 : C₂ / (finrank ℝ (S.E L) : ℝ) * (C₁ * L ^ m) ≤ D := by
+          rw [div_mul_eq_mul_div, div_le_iff₀ (hkpos L hL), hD, div_mul_eq_mul_div,
+            le_div_iff₀ hck]
+          have := mul_le_mul_of_nonneg_left (hk L hL).1 (mul_pos hC₂ hC₁).le
+          linarith
+        rw [← mul_assoc]
+        exact mul_le_mul_of_nonneg_right h2 (hsum0 L c)
+      have h3 : ∫ w, f w * V L c w ∂μ = ∑ j, c j ^ 2 := by
+        rw [hpair L c f hfE]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        have := (Real.sqrt_pos.2 (hKpos j)).ne'
+        rw [hfd, hd]
+        field_simp
+      have h4 := sq_integral_mul_le_of_continuous (ν := μ) (S.continuous_of_mem_E hfE)
+        (S.continuous_of_mem_E (hVE L c))
+      rw [h3, ← hI] at h4
+      have h5 : (∑ j, c j ^ 2) ^ 2 ≤ (D * I) * ∑ j, c j ^ 2 := by
+        refine h4.trans ((mul_le_mul_of_nonneg_right hfI' hI0).trans_eq ?_)
+        ring
+      rcases (hsum0 L c).lt_or_eq with hpos | hzero
+      · rw [sq] at h5
+        exact le_of_mul_le_mul_right h5 hpos
+      · rw [← hzero]
+        exact mul_nonneg hD0.le hI0
+    · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) (hsum0 L c))
+      have h1 := hup L hL _ (Z.pt L) (hsep L hL) _ (hVE L c)
+      have h2 := (hab L hL _ (Z.pt L) fun j ↦ V L c (Z.pt L j)).2.trans
+        (mul_le_mul_of_nonneg_left h1 hb.le)
+      have h3 := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ c
+        (fun j ↦ V L c (Z.pt L j) / √(S.K L (Z.pt L j) (Z.pt L j)))
+      rw [← hsq, ← hI] at h3
+      rw [← hI] at h2
+      have h4 : I ^ 2 ≤ (b * Cu * ∑ j, c j ^ 2) * I := by
+        refine h3.trans ((mul_le_mul_of_nonneg_left h2 (hsum0 L c)).trans_eq ?_)
+        ring
+      rcases hI0.lt_or_eq with hpos | hzero
+      · rw [sq] at h4
+        exact le_of_mul_le_mul_right h4 hpos
+      · rw [← hzero]
+        exact mul_nonneg (mul_pos hb hCu).le (hsum0 L c)
+  · rintro ⟨C, hC, hR⟩
+    -- the normalized values of the combinations of kernels determine the coefficients
+    have hinj : ∀ L : ℝ, 1 ≤ L → ∀ c : Fin (Z.card L) → ℝ,
+        (∀ j, V L c (Z.pt L j) / √(S.K L (Z.pt L j) (Z.pt L j)) = 0) → c = 0 := by
+      intro L hL c h0
+      have h1 := (hR L hL c).1
+      rw [hsq] at h1
+      simp only [h0, mul_zero, Finset.sum_const_zero] at h1
+      have h2 : ∑ j, c j ^ 2 = 0 :=
+        le_antisymm (nonpos_of_mul_nonpos_right h1 (inv_pos.2 hC)) (hsum0 L c)
+      funext j
+      exact pow_eq_zero_iff two_ne_zero |>.1
+        ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg (c i)).1 h2 j (Finset.mem_univ j))
+    let P : (L : ℝ) → (Fin (Z.card L) → ℝ) →ₗ[ℝ] (Fin (Z.card L) → ℝ) := fun L ↦
+      { toFun := fun c j ↦ V L c (Z.pt L j) / √(S.K L (Z.pt L j) (Z.pt L j))
+        map_add' := fun c d ↦ by
+          funext k
+          simp only [hVdef, Pi.add_apply, add_mul, Finset.sum_add_distrib, add_div]
+        map_smul' := fun t c ↦ by
+          funext k
+          simp only [hVdef, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_assoc,
+            ← Finset.mul_sum, mul_div_assoc] }
+    have hPinj : ∀ L : ℝ, 1 ≤ L → Function.Injective (P L) := fun L hL ↦
+      LinearMap.ker_eq_bot.1 (LinearMap.ker_eq_bot'.2 fun c hc ↦
+        hinj L hL c fun j ↦ congrFun hc j)
+    set D : ℝ := C * Ck / c₁ with hD
+    have hD0 : 0 < D := by positivity
+    refine isInterpolating_of_uniform (fun L hL ↦ ?_) (C := D) hD0.le fun L hL v ↦ ?_
+    · let Q : (Fin (Z.card L) → ℝ) →ₗ[ℝ] S.E L :=
+        { toFun := fun c ↦ ⟨V L c, hVE L c⟩
+          map_add' := fun c d ↦ by
+            ext w
+            simp only [hVdef, Pi.add_apply, add_mul, Finset.sum_add_distrib, Submodule.coe_add]
+          map_smul' := fun t c ↦ by
+            ext w
+            simp only [hVdef, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_assoc,
+              ← Finset.mul_sum, SetLike.val_smul] }
+      have hQ : Function.Injective Q := fun c d hcd ↦ by
+        have h1 : V L c = V L d := congrArg Subtype.val hcd
+        refine hPinj L hL (funext fun j ↦ ?_)
+        change V L c (Z.pt L j) / _ = V L d (Z.pt L j) / _
+        rw [h1]
+      simpa using LinearMap.finrank_le_finrank_of_injective hQ
+    have hLm : 0 < L ^ m := pow_pos (one_pos.trans_le hL) m
+    have hKpos : ∀ j, 0 < S.K L (Z.pt L j) (Z.pt L j) := fun j ↦
+      (mul_pos hc₁ hLm).trans_le (hdiag L hL _).1
+    obtain ⟨c, hc⟩ := LinearMap.surjective_of_injective (hPinj L hL)
+      fun j ↦ v j / √(S.K L (Z.pt L j) (Z.pt L j))
+    have hcj : ∀ j, V L c (Z.pt L j) / √(S.K L (Z.pt L j) (Z.pt L j)) =
+        v j / √(S.K L (Z.pt L j) (Z.pt L j)) := fun j ↦ congrFun hc j
+    refine ⟨V L c, hVE L c, fun j ↦ ?_, ?_⟩
+    · exact (div_left_inj₀ (Real.sqrt_pos.2 (hKpos j)).ne').1 (hcj j)
+    set I := ∫ x, V L c x ^ 2 ∂μ with hI
+    have hI0 : 0 ≤ I := integral_nonneg fun x ↦ sq_nonneg _
+    set T := ∑ j, (v j / √(S.K L (Z.pt L j) (Z.pt L j))) ^ 2 with hT
+    have hT0 : 0 ≤ T := Finset.sum_nonneg fun j _ ↦ sq_nonneg _
+    have h1 : I ^ 2 ≤ (C * T) * I := by
+      have h2 := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ c
+        (fun j ↦ v j / √(S.K L (Z.pt L j) (Z.pt L j)))
+      simp only [← hcj] at h2
+      rw [← hsq, ← hI] at h2
+      simp only [hcj, ← hT] at h2
+      have h3 : ∑ j, c j ^ 2 ≤ C * I := (inv_mul_le_iff₀ hC).1 (hR L hL c).1
+      refine h2.trans ((mul_le_mul_of_nonneg_right h3 hT0).trans_eq ?_)
+      ring
+    have h4 : I ≤ C * T := by
+      rcases hI0.lt_or_eq with hpos | hzero
+      · rw [sq] at h1
+        exact le_of_mul_le_mul_right h1 hpos
+      · rw [← hzero]
+        exact mul_nonneg hC.le hT0
+    have h5 : T ≤ Ck / c₁ / (finrank ℝ (S.E L) : ℝ) * ∑ j, v j ^ 2 := by
+      rw [hT, Finset.mul_sum]
+      refine Finset.sum_le_sum fun j _ ↦ ?_
+      rw [div_pow, Real.sq_sqrt (hKpos j).le]
+      refine (div_le_div_of_nonneg_left (sq_nonneg _) (mul_pos hc₁ hLm)
+        (hdiag L hL _).1).trans ?_
+      rw [div_eq_inv_mul]
+      refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+      rw [div_div, inv_eq_one_div, div_le_div_iff₀ (mul_pos hc₁ hLm)
+        (mul_pos hc₁ (hkpos L hL)), one_mul]
+      have := mul_le_mul_of_nonneg_left (hk L hL).2 hc₁.le
+      linarith
+    refine h4.trans ((mul_le_mul_of_nonneg_left h5 hC.le).trans_eq ?_)
+    rw [hD]
+    ring
 
 end SpectralSystem.IsLocalized
 

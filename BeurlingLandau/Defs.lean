@@ -105,7 +105,12 @@ noncomputable def upperDensity [PseudoMetricSpace M] (Z : TriangularFamily M) : 
 noncomputable def lowerDensity [PseudoMetricSpace M] (Z : TriangularFamily M) : ℝ≥0∞ :=
   liminf (fun R : ℝ ↦ liminf (fun L : ℝ ↦ ⨅ ξ, densityQuotient μ E Z R L ξ) atTop) atTop
 
-omit [MeasurableSpace M] in
+end Spaces
+
+section Fekete
+
+variable (E : ℝ → Submodule ℝ (M → ℝ))
+
 /-- **Definition 8.** The points `z₁, …, z_n` are Fekete points of the space `V`, with `n = dim V`:
 for a basis
 `b` of `V` they maximize `|det (b_i(x_j))|`. (The property does not depend on the basis.) -/
@@ -114,18 +119,16 @@ def IsFekete (V : Submodule ℝ (M → ℝ)) {n : ℕ} (z : Fin n → M) : Prop 
     |(Matrix.of fun i j ↦ (b i : M → ℝ) (x j)).det| ≤ |(Matrix.of fun i j ↦ (b i : M →
       ℝ) (z j)).det|
 
-omit [MeasurableSpace M] in
 /-- An array of Fekete points: `𝒵(L)` is a set of Fekete points of `E_L` for each `L ≥ 1`. -/
 def IsFeketeFamily (Z : TriangularFamily M) : Prop :=
   ∀ L : ℝ, 1 ≤ L → IsFekete (E L) (Z.pt L)
 
-omit [MeasurableSpace M] in
 /-- **Definition 7.** The product property (20): `E_L · E_{εL} ⊆ E_{L(1 + Cε)}` for `0 < ε < 1`, `L
 ≥ 1`. -/
 def IsAdmissible : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε < 1 → ∀ L : ℝ, 1 ≤ L →
     ∀ f ∈ E L, ∀ g ∈ E (ε * L), f * g ∈ E (L * (1 + C * ε))
 
-end Spaces
+end Fekete
 
 end BL

@@ -1,0 +1,24 @@
+{
+  "challenge_module": "BLChallenge",
+  "solution_module": "BLSolution",
+  "theorem_names": [
+    "BL.Final.existsUnique_isVolume",
+    "BL.Final.theorem1_sampling",
+    "BL.Final.theorem1_interpolation",
+    "BL.Final.theorem2",
+    "BL.Final.theorem3",
+    "BL.Final.theorem4",
+    "BL.Final.theorem5",
+    "BL.Final.theorem6",
+    "BL.Final.theorem7",
+    "BL.Final.theorem9",
+    "BL.Final.theorem10",
+    "BL.Final.proposition1",
+    "BL.Final.proposition2"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -58,7 +58,8 @@ noncomputable def laplacian (f : M → ℝ) (x : M) : ℝ :=
     fderiv ℝ (fun y ↦ density I x y * (metricMatrix I x y)⁻¹ i j *
       fderiv ℝ (f ∘ (extChartAt I x).symm) y (finBasis ℝ E j)) (extChartAt I x x) (finBasis ℝ E i)
 
-variable (M) in
+variable (M)
+
 /-- The space `E_L`: the span of the smooth functions `u` with `Δ u = -l² u`, `0 ≤ l ≤ L`. -/
 def eigenspaces (L : ℝ) : Submodule ℝ (M → ℝ) :=
   Submodule.span ℝ {u | ContMDiff I 𝓘(ℝ) ∞ u ∧ ∃ l : ℝ, 0 ≤ l ∧ l ≤ L ∧

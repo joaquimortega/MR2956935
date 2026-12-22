@@ -38,7 +38,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace Final
 
-variable (I M) in
 /-- The Riemannian volume exists and is unique. -/
 theorem existsUnique_isVolume : ∃! ν : Measure M, IsVolume I ν :=
   ⟨TauCeti.riemannianVolume I M, isVolume_iff.2 rfl, fun _ h ↦ isVolume_iff.1 h⟩
@@ -70,7 +69,6 @@ theorem theorem4 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) {Z : Triangula
   rw [eigenspaces_eq] at *
   exact Manifold.theorem4 hm hZ
 
-variable (I M) in
 /-- **Proposition 2.** -/
 theorem proposition2 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) :
     ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ R : ℝ, R₀ ≤ R → ∀ Z : TriangularFamily M,
@@ -100,7 +98,6 @@ theorem theorem6 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) {Z : Triangula
   rw [eigenspaces_eq] at *
   exact Manifold.theorem6 hm hZ
 
-variable (I M) in
 /-- **Theorem 7.** -/
 theorem theorem7 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) :
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∀ Z : TriangularFamily M, Z.IsDense ε →
